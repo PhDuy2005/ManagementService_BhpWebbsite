@@ -1,0 +1,143 @@
+---
+title: Management Service (MS) - Business Summary
+---
+
+# Management Service (MS) - Business Summary
+
+## 1. Muc tieu nghiep vu
+
+Management Service la service chiu trach nhiem quan ly van hanh chinh cua he thong day them, bao gom:
+
+- Quan ly hoc sinh, khoa hoc, lich hoc
+- Quan ly attendance va timesheet
+- Quan ly tai lieu, bai giang
+- Quan ly van hanh noi bo co ban
+
+MS la core business service, cung cap du lieu nen cho cac service khac.
+
+## 2. Actors
+
+He thong gom cac vai tro chinh:
+
+| Role | Mo ta |
+|------|------|
+| Teacher | Chu he thong, toan quyen |
+| Manager | Quan ly van hanh |
+| TA | Tro giang |
+| Colab Teacher | Giao vien hop tac |
+| Student | Hoc sinh |
+
+## 3. Cac domain chinh
+
+### 3.1 Student Management
+
+Chuc nang:
+- Tao / cap nhat / quan ly ho so hoc sinh
+- Theo doi trang thai hoc tap
+- Quan ly thong tin lien he va phan loai khoi hoc
+
+Thong tin chinh:
+- Thong tin ca nhan: ten, SDT, phu huynh, truong, lop
+- Trang thai: `WAITING | ACTIVE | INACTIVE`
+- `student_first_enroll_date`: ngay dang ky period dau tien
+- `debt`: tong no hoc phi tu tat ca period
+
+Rule:
+- `(student_id, school_year)` la unique
+
+### 3.2 Course / Period
+
+Dinh nghia:
+- "Khoa hoc" = 1 chu ky hoc, thuong khoang 12 tuan
+
+Chuc nang:
+- Cau hinh khoa hoc bang `PERIOD_SETTING`
+- Gan `PERIOD` cho hoc sinh
+- Theo doi hoc phi, so tuan, ngay bat dau / ket thuc du kien
+
+### 3.3 Grade va Lesson Type
+
+Grade:
+- K10
+- K11
+- K12
+- DGNL
+- VDC
+
+Lesson Type:
+- Dai so
+- Hinh hoc
+- DGNL
+- VDC
+
+Muc dich:
+- Phan loai noi dung hoc
+- Lam nen cho template lich hoc va lesson thuc te
+
+### 3.4 Weekly Timetable Template
+
+Chuc nang:
+- Luu cac khung gio hoc co the chon trong tuan
+- Gan theo grade, schoolYear va applyFrom
+- PERIOD tham chieu den template nay de hoc sinh xem cac option lich hoc
+
+Rule nghiep vu:
+- Template lich tuan doc lap voi LESSON
+- Neu sua template, cac lesson da dien ra khong duoc bi thay doi nguoc
+- Trong moi lesson type, hoc sinh co the chon 1 buoi bat ky de di hoc trong tuan
+
+### 3.5 Study Week va Lesson
+
+Study Week:
+- Xac dinh cac tuan hoc cua nam hoc
+- Mac dinh start date la Chu Nhat, end date la Thu Bay
+
+Lesson:
+- Thuoc 1 study week
+- Thuoc 1 lesson type
+- Co ngay hoc va gio hoc cu the
+- La du lieu thuc te / snapshot
+
+### 3.6 Attendance
+
+Chuc nang:
+- Ghi nhan hoc sinh co mat theo tung lesson
+
+### 3.7 Timesheet
+
+Chuc nang:
+- Ghi nhan gio lam cua TA
+
+### 3.8 Materials
+
+Chuc nang:
+- Luu file va bai giang online theo grade / week
+
+### 3.9 Finance
+
+Chuc nang:
+- Theo doi hoc phi hoc sinh
+- Theo doi cong no
+- Ghi nhan chi phi van hanh co ban
+
+## 4. Nguyen tac du lieu quan trong
+
+- `PERIOD_SETTING` la template cua `PERIOD`
+- `TIMETABLE_TEMPLATE` la template lich hoc tuan
+- `LESSON` la lich hoc thuc te, doc lap voi template
+- Khi tao `STUDY_WEEK`, he thong tu dong sinh `LESSON` tu `TIMETABLE_TEMPLATE` dang co hieu luc
+- `STUDENT.debt = sum(PERIOD.debt)`
+- `student_first_enroll_date` chi duoc set 1 lan
+
+## 5. Tom tat
+
+MS quan ly cac domain chinh:
+- Student
+- Period / Period Setting
+- Timetable Template
+- Study Week / Lesson
+- Attendance / Timesheet
+- Materials
+- Finance co ban
+
+Day la nen tang du lieu loi cho he thong microservice.

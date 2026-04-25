@@ -1,0 +1,66 @@
+package com.DoAn1.ManagementService.controller;
+
+import java.util.UUID;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateUserDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateUserDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResUserDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResultPaginationDTO;
+import com.DoAn1.ManagementService.service.UserService;
+import com.DoAn1.ManagementService.util.annotation.ApiMessage;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/v1/users")
+public class UserController {
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @GetMapping
+    @ApiMessage("Lay danh sach users")
+    public ResponseEntity<ResultPaginationDTO> getAllUsers(Pageable pageable) {
+        return ResponseEntity.ok(userService.handleGetAllUsers(null, pageable));
+    }
+
+    @GetMapping("/{id}")
+    @ApiMessage("Lay chi tiet user")
+    public ResponseEntity<ResUserDTO> getUserById(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(userService.handleFetchUserById(id));
+    }
+
+    @PostMapping
+    @ApiMessage("Tao user")
+    public ResponseEntity<ResUserDTO> createUser(@Valid @RequestBody ReqCreateUserDTO request) {
+        return ResponseEntity.status(201).body(userService.createUser(request));
+    }
+
+    @PutMapping("/{id}")
+    @ApiMessage("Cap nhat user")
+    public ResponseEntity<ResUserDTO> updateUser(@PathVariable("id") UUID id,
+            @Valid @RequestBody ReqUpdateUserDTO request) {
+        request.setId(id);
+        return ResponseEntity.ok(userService.updateUser(request));
+    }
+
+    @DeleteMapping("/{id}")
+    @ApiMessage("Xoa user")
+    public ResponseEntity<Void> deleteUser(@PathVariable("id") UUID id) {
+        userService.deleteUser(id);
+        return ResponseEntity.noContent().build();
+    }
+}
