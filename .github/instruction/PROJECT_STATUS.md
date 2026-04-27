@@ -65,8 +65,18 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 
 ### Lesson
 - Da co `Lesson` entity
+- Da co CRUD API cho `Lesson`
 - Da auto-generate `Lesson` khi tao `StudyWeek`
 - `Lesson` la snapshot doc lap voi `TimetableTemplate`
+- `real_lesson_length` cua lesson moi sinh mac dinh = `0`
+
+### Attendance
+- Da co `Attendance` entity
+- Da co CRUD API cho `Attendance`
+- Da validate hoc sinh chi duoc diem danh vao `Lesson` nam trong `Period` hop le
+- Da tra ve thong tin attendance truoc do trong cung `{studyWeek, lessonType}` neu co
+- Da co API thong ke di hoc/nghi hoc theo tung tuan cua hoc sinh
+- Da co API thong ke theo `week range` cua hoc sinh
 
 ### ThamSo
 - Da co `ThamSo` entity
@@ -122,9 +132,8 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Chan cac API noi bo khac theo dung role
 
 ### Attendance
-- Tao entity `Attendance`
-- Them API diem danh
-- Lien ket voi `Lesson` va `Student`
+- Hoan thien them filter attendance theo `lesson`, `week`, `student`
+- Neu can, tach them dashboard summary cho manager
 
 ### Timesheet
 - Tao entity `Timesheet`

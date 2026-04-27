@@ -227,6 +227,13 @@ Notes:
 | user_uuid | FK | Hoc sinh |
 | lesson_uuid | FK | Buoi hoc |
 
+Notes:
+- `ATTENDANCE` phuc vu diem danh hoc sinh
+- Unique theo cap `(user_uuid, lesson_uuid)`
+- Trong mot `study_week`, hoc sinh phai co it nhat 1 `ATTENDANCE` cho moi `lesson_type` bat buoc
+- He thong van cho phep hoc sinh co nhieu `ATTENDANCE` cho nhieu `LESSON` cung `lesson_type` trong cung tuan
+- Khi tra chi tiet attendance, can co thong tin attendance truoc do trong cung `{study_week, lesson_type}` neu co
+
 ### 6.2 RECORD_ATTENDANCE
 
 | Field | Type | Description |

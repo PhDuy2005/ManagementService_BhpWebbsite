@@ -1,6 +1,7 @@
 package com.DoAn1.ManagementService.repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,7 @@ import com.DoAn1.ManagementService.domain.table.Period;
 public interface PeriodRepository extends JpaRepository<Period, UUID>, JpaSpecificationExecutor<Period> {
     long countByPeriodSettingId(UUID periodSettingId);
     long countByTimetableTemplateId(UUID timetableTemplateId);
+    List<Period> findByStudentIdAndSchoolYear(UUID studentId, Integer schoolYear);
 
     @Query("select coalesce(sum(p.debt), 0) from Period p where p.student.id = :studentId")
     BigDecimal sumDebtByStudentId(@Param("studentId") UUID studentId);

@@ -145,7 +145,7 @@ public class StudyWeekService {
                                 .grade(template.getGrade())
                                 .lessonDate(lessonDate)
                                 .lessonStartTime(item.getStartTime())
-                                .realLessonLength(item.getLessonType().getLessonTime())
+                                .realLessonLength(0)
                                 .build());
                     }
                 });

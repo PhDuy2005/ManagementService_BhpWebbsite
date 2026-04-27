@@ -417,7 +417,64 @@ Neu frontend can:
 
 thi backend can bo sung API `LESSON` o buoc tiep theo.
 
-## 10. Luong frontend de nghi
+Luu y:
+- `real_lesson_length` cua lesson moi sinh tu `STUDY_WEEK` mac dinh = `0`
+- Sau khi buoi hoc dien ra, backend co the cap nhat `real_lesson_length` bang thoi gian thuc te
+
+## 10. Attendance
+
+### 10.1 CRUD
+- `GET /attendances`
+- `GET /attendances/{id}`
+- `POST /attendances`
+- `PUT /attendances/{id}`
+- `DELETE /attendances/{id}`
+
+### 10.2 Request create
+```json
+{
+  "userUuid": "student-user-uuid",
+  "lessonUuid": "lesson-uuid",
+  "attendanceTime": "2026-04-27T17:45:00"
+}
+```
+
+Neu khong gui `attendanceTime`, backend tu lay thoi diem hien tai.
+
+### 10.3 Rule nghiep vu
+- Diem danh theo cap `Student + Lesson`
+- Mot hoc sinh khong duoc diem danh 2 lan cho cung 1 `Lesson`
+- Hoc sinh phai co `Period` hop le voi `Lesson` do trong tuan tuong ung
+- Moi tuan, hoc sinh phai di it nhat 1 `Lesson` cho moi `LessonType` bat buoc
+- He thong khong cam hoc sinh di nhieu `Lesson` cung `LessonType` trong cung 1 tuan
+
+### 10.4 Response attendance
+Response co them field:
+- `previous_same_week_lesson_type_attendance`
+
+Field nay tra ve lan attendance truoc do cua cung:
+- `student`
+- `studyWeek`
+- `lessonType`
+
+Neu chua co lan nao truoc do thi field nay = `null`.
+
+### 10.5 Thong ke tuan
+`GET /attendances/student/{userUuid}/weekly-summary?schoolYear=2026`
+
+Co the them:
+- `weekNumber`
+
+Thong ke theo week range:
+`GET /attendances/student/{userUuid}/weekly-summary/range?schoolYear=2026&fromWeekNumber=1&toWeekNumber=4`
+
+Response thong ke:
+- tong so `LessonType` bat buoc trong tuan
+- so `LessonType` da diem danh
+- so `LessonType` con thieu
+- danh sach record diem danh theo tung `LessonType`
+
+## 11. Luong frontend de nghi
 
 ### 10.1 Luong manager tao cau hinh hoc
 1. Goi `GET /grades`
@@ -437,7 +494,7 @@ thi backend can bo sung API `LESSON` o buoc tiep theo.
 2. Manager xem danh sach hoc sinh `WAITING`
 3. Manager tao `PERIOD` khi chot tu van
 
-## 11. Cac diem frontend can tranh
+## 12. Cac diem frontend can tranh
 
 - Khong tu tinh `estimate_expire_date` o frontend
 - Khong tu sua `debt` cua student
@@ -445,10 +502,9 @@ thi backend can bo sung API `LESSON` o buoc tiep theo.
 - Khi tao `PERIOD`, neu da co `periodSettingId` va `timetableTemplateId` thi frontend nen uu tien gui 2 field nay
 - Khi can tra cuu hoc sinh, uu tien dung `user_uuid`; `studentID + schoolYear` hop cho man hinh van hanh
 
-## 12. Goi y bo sung tiep theo
+## 13. Goi y bo sung tiep theo
 
 Neu can ho tro frontend tot hon nua, nen bo sung:
-- API `LESSON` de xem lich hoc thuc te
 - API filter `PERIOD` theo student
 - API filter `TIMETABLE_TEMPLATE` theo `grade + schoolYear`
 - API option/dropdown tong hop cho dashboard manager

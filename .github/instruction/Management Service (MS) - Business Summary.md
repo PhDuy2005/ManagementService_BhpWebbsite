@@ -102,6 +102,10 @@ Lesson:
 
 Chuc nang:
 - Ghi nhan hoc sinh co mat theo tung lesson
+- Diem danh theo cap `Student + Lesson`
+- Moi hoc sinh trong moi tuan phai co it nhat 1 attendance cho moi `LessonType` bat buoc
+- He thong khong cam hoc sinh di nhieu hon 1 lesson cung `LessonType` trong cung 1 tuan
+- Khi diem danh, can tra ve thong tin attendance truoc do trong cung `{studyWeek, lessonType}` neu co
 
 ### 3.7 Timesheet
 
