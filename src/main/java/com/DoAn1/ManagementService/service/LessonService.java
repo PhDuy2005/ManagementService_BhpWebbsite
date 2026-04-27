@@ -1,0 +1,168 @@
+package com.DoAn1.ManagementService.service;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateLessonDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLessonDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLessonTypeDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResStudyWeekDTO;
+import com.DoAn1.ManagementService.domain.table.Grade;
+import com.DoAn1.ManagementService.domain.table.Lesson;
+import com.DoAn1.ManagementService.domain.table.LessonType;
+import com.DoAn1.ManagementService.domain.table.StudyWeek;
+import com.DoAn1.ManagementService.repository.GradeRepository;
+import com.DoAn1.ManagementService.repository.LessonRepository;
+import com.DoAn1.ManagementService.repository.LessonTypeRepository;
+import com.DoAn1.ManagementService.repository.StudyWeekRepository;
+import com.DoAn1.ManagementService.util.error.IdInvalidException;
+
+@Service
+public class LessonService {
+    private final LessonRepository lessonRepository;
+    private final StudyWeekRepository studyWeekRepository;
+    private final LessonTypeRepository lessonTypeRepository;
+    private final GradeRepository gradeRepository;
+
+    public LessonService(LessonRepository lessonRepository, StudyWeekRepository studyWeekRepository,
+            LessonTypeRepository lessonTypeRepository, GradeRepository gradeRepository) {
+        this.lessonRepository = lessonRepository;
+        this.studyWeekRepository = studyWeekRepository;
+        this.lessonTypeRepository = lessonTypeRepository;
+        this.gradeRepository = gradeRepository;
+    }
+
+    private StudyWeek resolveStudyWeek(UUID studyWeekId) {
+        return studyWeekRepository.findById(studyWeekId)
+                .orElseThrow(() -> new IdInvalidException("Study week with id " + studyWeekId + " does not exist"));
+    }
+
+    private LessonType resolveLessonType(UUID lessonTypeId) {
+        return lessonTypeRepository.findById(lessonTypeId)
+                .orElseThrow(() -> new IdInvalidException("Lesson type with id " + lessonTypeId + " does not exist"));
+    }
+
+    private Grade resolveGrade(Long gradeId) {
+        return gradeRepository.findById(gradeId)
+                .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
+    }
+
+    private void validateUniqueLesson(UUID lessonId, UUID studyWeekId, UUID lessonTypeId,
+            java.time.LocalDate lessonDate, java.time.LocalTime lessonStartTime, Long gradeId) {
+        lessonRepository.findByStudyWeekIdAndLessonTypeIdAndLessonDateAndLessonStartTimeAndGradeId(
+                studyWeekId, lessonTypeId, lessonDate, lessonStartTime, gradeId)
+                .ifPresent(existingLesson -> {
+                    if (lessonId == null || !existingLesson.getId().equals(lessonId)) {
+                        throw new IllegalArgumentException("Lesson bi trung voi du lieu da ton tai");
+                    }
+                });
+    }
+
+    private ResLessonDTO convertToDTO(Lesson lesson) {
+        return ResLessonDTO.builder()
+                .id(lesson.getId())
+                .studyWeek(ResStudyWeekDTO.builder()
+                        .id(lesson.getStudyWeek().getId())
+                        .weekNumber(lesson.getStudyWeek().getWeekNumber())
+                        .schoolYear(lesson.getStudyWeek().getSchoolYear())
+                        .startDate(lesson.getStudyWeek().getStartDate())
+                        .endDate(lesson.getStudyWeek().getEndDate())
+                        .createdAt(lesson.getStudyWeek().getCreatedAt())
+                        .updatedAt(lesson.getStudyWeek().getUpdatedAt())
+                        .createdBy(lesson.getStudyWeek().getCreatedBy())
+                        .updatedBy(lesson.getStudyWeek().getUpdatedBy())
+                        .build())
+                .lessonType(ResLessonTypeDTO.builder()
+                        .id(lesson.getLessonType().getId())
+                        .name(lesson.getLessonType().getName())
+                        .lessonTime(lesson.getLessonType().getLessonTime())
+                        .createdAt(lesson.getLessonType().getCreatedAt())
+                        .updatedAt(lesson.getLessonType().getUpdatedAt())
+                        .createdBy(lesson.getLessonType().getCreatedBy())
+                        .updatedBy(lesson.getLessonType().getUpdatedBy())
+                        .build())
+                .grade(ResGradeDTO.builder()
+                        .id(lesson.getGrade().getId())
+                        .name(lesson.getGrade().getName())
+                        .build())
+                .lessonDate(lesson.getLessonDate())
+                .lessonStartTime(lesson.getLessonStartTime())
+                .realLessonLength(lesson.getRealLessonLength())
+                .createdAt(lesson.getCreatedAt())
+                .updatedAt(lesson.getUpdatedAt())
+                .createdBy(lesson.getCreatedBy())
+                .updatedBy(lesson.getUpdatedBy())
+                .build();
+    }
+
+    @Transactional
+    public ResLessonDTO createLesson(ReqCreateLessonDTO request) {
+        validateUniqueLesson(null, request.getStudyWeekId(), request.getLessonTypeId(), request.getLessonDate(),
+                request.getLessonStartTime(), request.getGradeId());
+
+        Lesson lesson = Lesson.builder()
+                .studyWeek(resolveStudyWeek(request.getStudyWeekId()))
+                .lessonType(resolveLessonType(request.getLessonTypeId()))
+                .grade(resolveGrade(request.getGradeId()))
+                .lessonDate(request.getLessonDate())
+                .lessonStartTime(request.getLessonStartTime())
+                .realLessonLength(request.getRealLessonLength())
+                .build();
+
+        return convertToDTO(lessonRepository.save(lesson));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResLessonDTO> fetchAllLessons() {
+        return lessonRepository.findAll().stream()
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ResLessonDTO fetchLessonById(UUID id) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
+        return convertToDTO(lesson);
+    }
+
+    @Transactional
+    public ResLessonDTO updateLesson(UUID id, ReqUpdateLessonDTO request) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
+
+        StudyWeek studyWeek = request.getStudyWeekId() != null ? resolveStudyWeek(request.getStudyWeekId())
+                : lesson.getStudyWeek();
+        LessonType lessonType = request.getLessonTypeId() != null ? resolveLessonType(request.getLessonTypeId())
+                : lesson.getLessonType();
+        Grade grade = request.getGradeId() != null ? resolveGrade(request.getGradeId()) : lesson.getGrade();
+        java.time.LocalDate lessonDate = request.getLessonDate() != null ? request.getLessonDate() : lesson.getLessonDate();
+        java.time.LocalTime lessonStartTime = request.getLessonStartTime() != null ? request.getLessonStartTime()
+                : lesson.getLessonStartTime();
+        Integer realLessonLength = request.getRealLessonLength() != null ? request.getRealLessonLength()
+                : lesson.getRealLessonLength();
+
+        validateUniqueLesson(id, studyWeek.getId(), lessonType.getId(), lessonDate, lessonStartTime, grade.getId());
+
+        lesson.setStudyWeek(studyWeek);
+        lesson.setLessonType(lessonType);
+        lesson.setGrade(grade);
+        lesson.setLessonDate(lessonDate);
+        lesson.setLessonStartTime(lessonStartTime);
+        lesson.setRealLessonLength(realLessonLength);
+
+        return convertToDTO(lessonRepository.save(lesson));
+    }
+
+    @Transactional
+    public void deleteLesson(UUID id) {
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
+        lessonRepository.delete(lesson);
+    }
+}

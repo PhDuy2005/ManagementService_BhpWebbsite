@@ -1,0 +1,150 @@
+# Project Status
+
+Cap nhat tinh trang hien tai cua `ManagementService`.
+
+## Done
+
+### Student
+- Da co `Student` entity, repository, service, controller
+- Da co API public register:
+  - `POST /api/v1/student/register`
+- Da co API manager create/read/update:
+  - `POST /api/v1/manager/student/register`
+  - `GET /api/v1/manager/student/register?studentID=...&schoolYear=...`
+  - `GET /api/v1/manager/student/register/{userUuid}`
+  - `PUT /api/v1/manager/student/register?studentID=...&schoolYear=...`
+  - `PUT /api/v1/manager/student/register/{userUuid}`
+- Da co API fetch hoc sinh theo status:
+  - `GET /api/v1/manager/students?studentStatus=...&schoolYear=...`
+- Da ho tro pagination cho danh sach hoc sinh
+
+### User for student
+- Tu dong tao `User` khi hoc sinh dang ky
+- Password mac dinh = so dien thoai hoc sinh
+
+### Grade
+- Da co `Grade` entity
+- Da co CRUD API cho `Grade`
+- Da co quan he n-n giua `Student` va `Grade`
+
+### LessonType
+- Da co `LessonType` entity
+- Da co CRUD API cho `LessonType`
+- Da seed du lieu mac dinh
+
+### StudyWeek
+- Da co `StudyWeek` entity
+- Da co CRUD API cho `StudyWeek`
+- Da co rule mac dinh tuan `CN -> T7`
+
+### PeriodSetting
+- Da co `PeriodSetting` entity
+- Da co CRUD API cho `PeriodSetting`
+- `PeriodSetting` dang dong vai tro template cho `Period`
+
+### Period
+- Da co `Period` entity
+- Da co CRUD API cho `Period`
+- Da lien ket voi `Student`
+- Da lien ket voi `PeriodSetting`
+- Da lien ket voi `TimetableTemplate`
+- Da tinh `estimate_expire_date`
+- Da cap nhat `Student.debt`
+- Da set `student_first_enroll_date` dung 1 lan
+
+### TimetableTemplate
+- Da co `TimetableTemplate` entity
+- Da co `TimetableTemplateItem`
+- Da co CRUD API cho `TimetableTemplate`
+- Da seed du lieu theo:
+  - `K10`
+  - `K11`
+  - `K12`
+  - `VDC`
+  - `DGNL`
+
+### Lesson
+- Da co `Lesson` entity
+- Da auto-generate `Lesson` khi tao `StudyWeek`
+- `Lesson` la snapshot doc lap voi `TimetableTemplate`
+
+### ThamSo
+- Da co `ThamSo` entity
+- Da co repository
+- Dang luu counter SID theo key dang:
+  - `K10-2026-SID`
+
+### Auth foundation
+- Da co `UserDetailsCustom`
+- Login response da tra ve `roleName`
+- Da co endpoint:
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/auth/account`
+  - `GET /api/v1/auth/refresh`
+  - `POST /api/v1/auth/logout`
+
+### Technical fixes
+- Da sua `equals/hashCode` de tranh `StackOverflowError`
+- Da cap nhat `.gitignore`
+- Da compile/build pass o cac lan kiem tra gan day
+
+### Documentation
+- Da co:
+  - `Management Service (MS) - Business Summary.md`
+  - `📘 Management Service Database Design (Final Version).md`
+  - `FRONTEND_API_GUIDE.md`
+
+## In Progress / Chua hoan chinh
+
+### Security
+- JWT claim va authority mapping chua chot hoan toan
+- Authorization theo role chua enforce day du
+- Nhieu API chua duoc khoa dung theo `MANAGER`, `STUDENT`, `TEACHER`, ...
+
+### Git hygiene
+- Repo tung co nhieu file cache/build bi stage
+- `.gitignore` da bo sung, nhung index co the van can don sach them truoc khi commit
+
+## Next
+
+### Lesson API
+- Them API fetch `Lesson`
+- Loc theo `week`
+- Loc theo `grade`
+- Loc theo `student`
+
+### Student timetable view
+- Them API de hoc sinh xem lich hoc thuc te theo `Student` hoac `Period`
+
+### Security completion
+- Map role tu JWT thanh authority
+- Chan `/manager/**` theo role
+- Chan cac API noi bo khac theo dung role
+
+### Attendance
+- Tao entity `Attendance`
+- Them API diem danh
+- Lien ket voi `Lesson` va `Student`
+
+### Timesheet
+- Tao entity `Timesheet`
+- Them API cho giao vien / tro giang
+
+### FE support APIs
+- Filter `TimetableTemplate` theo `grade + schoolYear`
+- Filter `Period` theo `student`
+- Them endpoint option/dropdown tong hop neu can
+
+## Blocked / Can quyet dinh
+
+### Security model
+- Chi dung `role-based`
+- Hoac dung `role + permission`
+
+### Lesson API scope
+- Chi fetch/read truoc
+- Hoac full CRUD ngay tu dau
+
+### Attendance model
+- Gan theo tung `Lesson`
+- Hoac them mot tang nghiep vu khac cho buoi hoc nhom
