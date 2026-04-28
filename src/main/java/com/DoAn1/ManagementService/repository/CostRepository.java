@@ -1,11 +1,12 @@
 package com.DoAn1.ManagementService.repository;
 
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import com.DoAn1.ManagementService.domain.table.Tag;
+import com.DoAn1.ManagementService.domain.table.Cost;
 
 @Repository
-public interface TagRepository extends JpaRepository<Tag, Long> {
-    boolean existsByName(String name);
+public interface CostRepository extends JpaRepository<Cost, UUID> {
 }

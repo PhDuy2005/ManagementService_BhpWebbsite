@@ -87,11 +87,16 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Da co thong ke theo tuan cho toan bo non-student user
 - `overtime` cho phep gia tri am
 
-### Penalty va Tag
-- Da co `Tag` entity va CRUD API
+### Penalty va PenaltyTag
+- Da co `PenaltyTag` entity va CRUD API
 - Da co `Penalty` entity va CRUD API
 - `Penalty` gan voi `lesson`, `user`, `content`
-- `Penalty` ho tro many-to-many voi `Tag`
+- `Penalty` ho tro many-to-many voi `PenaltyTag`
+
+### Cost va CostTag
+- Da co `CostTag` entity va CRUD API
+- Da co `Cost` entity va CRUD API
+- `Cost` tach rieng voi domain `Penalty`
 
 ### ThamSo
 - Da co `ThamSo` entity

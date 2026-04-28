@@ -12,14 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreatePenaltyDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdatePenaltyDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResPenaltyDTO;
-import com.DoAn1.ManagementService.domain.responseDTO.ResTagDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResPenaltyTagDTO;
 import com.DoAn1.ManagementService.domain.table.Lesson;
 import com.DoAn1.ManagementService.domain.table.Penalty;
-import com.DoAn1.ManagementService.domain.table.Tag;
+import com.DoAn1.ManagementService.domain.table.PenaltyTag;
 import com.DoAn1.ManagementService.domain.table.User;
 import com.DoAn1.ManagementService.repository.LessonRepository;
 import com.DoAn1.ManagementService.repository.PenaltyRepository;
-import com.DoAn1.ManagementService.repository.TagRepository;
+import com.DoAn1.ManagementService.repository.PenaltyTagRepository;
 import com.DoAn1.ManagementService.repository.UserRepository;
 import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
@@ -30,14 +30,14 @@ public class PenaltyService {
     private final PenaltyRepository penaltyRepository;
     private final LessonRepository lessonRepository;
     private final UserRepository userRepository;
-    private final TagRepository tagRepository;
+    private final PenaltyTagRepository penaltyTagRepository;
 
     public PenaltyService(PenaltyRepository penaltyRepository, LessonRepository lessonRepository,
-            UserRepository userRepository, TagRepository tagRepository) {
+            UserRepository userRepository, PenaltyTagRepository penaltyTagRepository) {
         this.penaltyRepository = penaltyRepository;
         this.lessonRepository = lessonRepository;
         this.userRepository = userRepository;
-        this.tagRepository = tagRepository;
+        this.penaltyTagRepository = penaltyTagRepository;
     }
 
     private Lesson resolveLesson(UUID lessonUuid) {
@@ -59,13 +59,13 @@ public class PenaltyService {
         }
     }
 
-    private Set<Tag> resolveTags(Set<Long> tagIds) {
+    private Set<PenaltyTag> resolveTags(Set<Long> tagIds) {
         if (tagIds == null || tagIds.isEmpty()) {
             return new HashSet<>();
         }
-        List<Tag> tags = tagRepository.findAllById(tagIds);
+        List<PenaltyTag> tags = penaltyTagRepository.findAllById(tagIds);
         if (tags.size() != tagIds.size()) {
-            throw new IdInvalidException("Mot hoac nhieu tag khong ton tai");
+            throw new IdInvalidException("Mot hoac nhieu penalty tag khong ton tai");
         }
         return new HashSet<>(tags);
     }
@@ -91,7 +91,7 @@ public class PenaltyService {
                         .build())
                 .content(penalty.getContent())
                 .tags(penalty.getTags() == null ? Set.of() : penalty.getTags().stream()
-                        .map(tag -> ResTagDTO.builder()
+                        .map(tag -> ResPenaltyTagDTO.builder()
                                 .id(tag.getId())
                                 .name(tag.getName())
                                 .description(tag.getDescription())

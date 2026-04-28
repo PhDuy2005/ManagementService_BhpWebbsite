@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ReqUpdateTagDTO {
+public class ReqUpdateCostTagDTO {
     private String name;
-    private String description;
 }

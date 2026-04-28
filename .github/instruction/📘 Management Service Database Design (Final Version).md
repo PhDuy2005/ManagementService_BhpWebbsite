@@ -261,20 +261,20 @@ Notes:
 | user_uuid | FK | Nhan su |
 | penalty_content | text | Noi dung phat |
 
-### 6.4 TAG
+### 6.4 PENALTY_TAG
 
 | Field | Type | Description |
 |------|------|------------|
-| tag_id | PK | ID |
-| tag_name | string | Ten tag |
-| tag_description | string | Mo ta |
+| penalty_tag_id | PK | ID |
+| penalty_tag_name | string | Ten tag |
+| penalty_tag_description | string | Mo ta |
 
-### 6.5 PENALTY_TAG
+### 6.5 PENALTY_PENALTY_TAG
 
 | Field | Type | Description |
 |------|------|------------|
 | penalty_uuid | FK | Phat |
-| tag_id | FK | Tag |
+| penalty_tag_id | FK | Penalty tag |
 
 ## 7. Cost System
 
@@ -290,7 +290,7 @@ Notes:
 | debt | number | Cong no |
 | created_by_user_uuid | FK | Nguoi tao |
 | confirmed_by_user_uuid | FK | Nguoi duyet |
-| tag_id | FK | Nhan |
+| cost_tag_id | FK | Nhan cost |
 
 Enum `cost_paid_status`:
 - SAVED
@@ -301,8 +301,8 @@ Enum `cost_paid_status`:
 
 | Field | Type | Description |
 |------|------|------------|
-| tag_id | PK | ID |
-| tag_name | string | Ten |
+| cost_tag_id | PK | ID |
+| cost_tag_name | string | Ten |
 
 ## 8. File & Lecture
 

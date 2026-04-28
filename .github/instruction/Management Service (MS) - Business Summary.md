@@ -120,9 +120,16 @@ Chuc nang:
 
 Chuc nang:
 - Ghi nhan phat cho doi tuong khong phai student theo tung lesson
-- Ho tro gan `Tag` cho penalty
+- Ho tro gan `PenaltyTag` cho penalty
 
-### 3.9 Materials
+### 3.9 Cost System
+
+Chuc nang:
+- Quan ly chi phi van hanh
+- `CostTag` la nhan rieng cua domain cost
+- Khong dung chung voi `PenaltyTag`
+
+### 3.10 Materials
 
 Chuc nang:
 - Luu file va bai giang online theo grade / week

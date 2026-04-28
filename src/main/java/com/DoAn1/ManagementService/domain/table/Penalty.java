@@ -49,8 +49,8 @@ public class Penalty {
     private String content;
 
     @ManyToMany
-    @JoinTable(name = "penalty_tag", joinColumns = @JoinColumn(name = "penalty_uuid"), inverseJoinColumns = @JoinColumn(name = "tag_id"))
-    private Set<Tag> tags;
+    @JoinTable(name = "penalty_penalty_tag", joinColumns = @JoinColumn(name = "penalty_uuid"), inverseJoinColumns = @JoinColumn(name = "penalty_tag_id"))
+    private Set<PenaltyTag> tags;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

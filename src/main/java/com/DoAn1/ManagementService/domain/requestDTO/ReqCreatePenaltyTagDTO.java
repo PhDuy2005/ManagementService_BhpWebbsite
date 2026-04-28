@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ReqCreateTagDTO {
-    @NotBlank(message = "Ten tag khong duoc de trong")
+public class ReqCreatePenaltyTagDTO {
+    @NotBlank(message = "Ten penalty tag khong duoc de trong")
     private String name;
 
     private String description;

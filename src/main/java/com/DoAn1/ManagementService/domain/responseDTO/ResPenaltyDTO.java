@@ -31,7 +31,7 @@ public class ResPenaltyDTO {
     private String content;
 
     @JsonProperty("tags")
-    private Set<ResTagDTO> tags;
+    private Set<ResPenaltyTagDTO> tags;
 
     @JsonProperty("created_at")
     private Instant createdAt;

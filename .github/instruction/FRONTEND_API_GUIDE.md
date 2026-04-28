@@ -518,14 +518,14 @@ Tra ve:
 Tra ve:
 - danh sach summary theo tung user khong phai student
 
-## 12. Penalty va Tag
+## 12. Penalty va PenaltyTag
 
-### 12.1 Tag CRUD
-- `GET /tags`
-- `GET /tags/{id}`
-- `POST /tags`
-- `PUT /tags/{id}`
-- `DELETE /tags/{id}`
+### 12.1 PenaltyTag CRUD
+- `GET /penalty-tags`
+- `GET /penalty-tags/{id}`
+- `POST /penalty-tags`
+- `PUT /penalty-tags/{id}`
+- `DELETE /penalty-tags/{id}`
 
 ### 12.2 Penalty CRUD
 - `GET /penalties`
@@ -546,9 +546,38 @@ Request create penalty:
 
 Rule:
 - penalty hien tai ap dung cho user khong phai `STUDENT`
-- mot penalty co the gan nhieu tag
+- mot penalty co the gan nhieu `PenaltyTag`
 
-## 13. Luong frontend de nghi
+## 13. Cost va CostTag
+
+### 13.1 CostTag CRUD
+- `GET /cost-tags`
+- `GET /cost-tags/{id}`
+- `POST /cost-tags`
+- `PUT /cost-tags/{id}`
+- `DELETE /cost-tags/{id}`
+
+### 13.2 Cost CRUD
+- `GET /costs`
+- `GET /costs/{id}`
+- `POST /costs`
+- `PUT /costs/{id}`
+- `DELETE /costs/{id}`
+
+Request create cost:
+```json
+{
+  "name": "Tien dien thang 4",
+  "paidByUserUuid": "user-uuid",
+  "amount": 1500000,
+  "paidStatus": "SAVED",
+  "debt": 0,
+  "confirmedByUserUuid": "manager-uuid",
+  "costTagId": 1
+}
+```
+
+## 14. Luong frontend de nghi
 
 ### 10.1 Luong manager tao cau hinh hoc
 1. Goi `GET /grades`
@@ -568,7 +597,7 @@ Rule:
 2. Manager xem danh sach hoc sinh `WAITING`
 3. Manager tao `PERIOD` khi chot tu van
 
-## 14. Cac diem frontend can tranh
+## 15. Cac diem frontend can tranh
 
 - Khong tu tinh `estimate_expire_date` o frontend
 - Khong tu sua `debt` cua student
@@ -576,7 +605,7 @@ Rule:
 - Khi tao `PERIOD`, neu da co `periodSettingId` va `timetableTemplateId` thi frontend nen uu tien gui 2 field nay
 - Khi can tra cuu hoc sinh, uu tien dung `user_uuid`; `studentID + schoolYear` hop cho man hinh van hanh
 
-## 15. Goi y bo sung tiep theo
+## 16. Goi y bo sung tiep theo
 
 Neu can ho tro frontend tot hon nua, nen bo sung:
 - API filter `PERIOD` theo student

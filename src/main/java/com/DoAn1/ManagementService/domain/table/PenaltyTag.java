@@ -21,23 +21,23 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "tags")
+@Table(name = "penalty_tags")
 @Data
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Tag {
+public class PenaltyTag {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @EqualsAndHashCode.Include
-    @Column(name = "tag_id")
+    @Column(name = "penalty_tag_id")
     private Long id;
 
-    @Column(name = "tag_name", nullable = false, unique = true)
+    @Column(name = "penalty_tag_name", nullable = false, unique = true)
     private String name;
 
-    @Column(name = "tag_description")
+    @Column(name = "penalty_tag_description")
     private String description;
 
     @ManyToMany(mappedBy = "tags")
