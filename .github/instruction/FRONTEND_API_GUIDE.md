@@ -474,7 +474,33 @@ Response thong ke:
 - so `LessonType` con thieu
 - danh sach record diem danh theo tung `LessonType`
 
-## 11. Luong frontend de nghi
+## 11. Record Attendance
+
+Dung cho doi tuong khong phai student, nhu TA / giao vien / cong tac vien.
+
+### 11.1 CRUD
+- `GET /record-attendances`
+- `GET /record-attendances/{id}`
+- `POST /record-attendances`
+- `PUT /record-attendances/{id}`
+- `DELETE /record-attendances/{id}`
+
+### 11.2 Request create
+```json
+{
+  "userUuid": "staff-user-uuid",
+  "lessonUuid": "lesson-uuid",
+  "recordAttendanceTime": "2026-04-27T17:45:00",
+  "lessonTime": 90,
+  "overtime": 15
+}
+```
+
+Rule:
+- `userUuid` phai la user co role khac `STUDENT`
+- moi `user + lesson` chi co toi da 1 `record attendance`
+
+## 12. Luong frontend de nghi
 
 ### 10.1 Luong manager tao cau hinh hoc
 1. Goi `GET /grades`
@@ -494,7 +520,7 @@ Response thong ke:
 2. Manager xem danh sach hoc sinh `WAITING`
 3. Manager tao `PERIOD` khi chot tu van
 
-## 12. Cac diem frontend can tranh
+## 13. Cac diem frontend can tranh
 
 - Khong tu tinh `estimate_expire_date` o frontend
 - Khong tu sua `debt` cua student
@@ -502,7 +528,7 @@ Response thong ke:
 - Khi tao `PERIOD`, neu da co `periodSettingId` va `timetableTemplateId` thi frontend nen uu tien gui 2 field nay
 - Khi can tra cuu hoc sinh, uu tien dung `user_uuid`; `studentID + schoolYear` hop cho man hinh van hanh
 
-## 13. Goi y bo sung tiep theo
+## 14. Goi y bo sung tiep theo
 
 Neu can ho tro frontend tot hon nua, nen bo sung:
 - API filter `PERIOD` theo student

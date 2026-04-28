@@ -1,0 +1,66 @@
+package com.DoAn1.ManagementService.controller;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateRecordAttendanceDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateRecordAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceDTO;
+import com.DoAn1.ManagementService.service.RecordAttendanceService;
+import com.DoAn1.ManagementService.util.annotation.ApiMessage;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/v1/record-attendances")
+public class RecordAttendanceController {
+    private final RecordAttendanceService recordAttendanceService;
+
+    public RecordAttendanceController(RecordAttendanceService recordAttendanceService) {
+        this.recordAttendanceService = recordAttendanceService;
+    }
+
+    @GetMapping
+    @ApiMessage("Lay danh sach record attendance")
+    public ResponseEntity<List<ResRecordAttendanceDTO>> getAllRecordAttendances() {
+        return ResponseEntity.ok(recordAttendanceService.fetchAllRecordAttendances());
+    }
+
+    @GetMapping("/{id}")
+    @ApiMessage("Lay chi tiet record attendance")
+    public ResponseEntity<ResRecordAttendanceDTO> getRecordAttendanceById(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(recordAttendanceService.fetchRecordAttendanceById(id));
+    }
+
+    @PostMapping
+    @ApiMessage("Tao record attendance")
+    public ResponseEntity<ResRecordAttendanceDTO> createRecordAttendance(
+            @Valid @RequestBody ReqCreateRecordAttendanceDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(recordAttendanceService.createRecordAttendance(request));
+    }
+
+    @PutMapping("/{id}")
+    @ApiMessage("Cap nhat record attendance")
+    public ResponseEntity<ResRecordAttendanceDTO> updateRecordAttendance(@PathVariable("id") UUID id,
+            @Valid @RequestBody ReqUpdateRecordAttendanceDTO request) {
+        return ResponseEntity.ok(recordAttendanceService.updateRecordAttendance(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    @ApiMessage("Xoa record attendance")
+    public ResponseEntity<Void> deleteRecordAttendance(@PathVariable("id") UUID id) {
+        recordAttendanceService.deleteRecordAttendance(id);
+        return ResponseEntity.noContent().build();
+    }
+}

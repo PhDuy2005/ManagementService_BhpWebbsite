@@ -245,6 +245,11 @@ Notes:
 | ra_lesson_time | int | Thoi gian tinh |
 | ra_overtime | int | Tang ca |
 
+Notes:
+- `RECORD_ATTENDANCE` phuc vu doi tuong khong phai student
+- He thong hien tai chi chap nhan `User` co role khac `STUDENT`
+- Unique theo cap `(user_uuid, lesson_uuid)`
+
 ## 7. Cost System
 
 ### 7.1 COST

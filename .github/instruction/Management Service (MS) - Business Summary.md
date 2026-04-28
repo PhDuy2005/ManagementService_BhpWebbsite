@@ -111,6 +111,8 @@ Chuc nang:
 
 Chuc nang:
 - Ghi nhan gio lam cua TA
+- `RECORD_ATTENDANCE` phuc vu diem danh / cham cong doi tuong khong phai student
+- Doi tuong ap dung hien tai: user co role khac `STUDENT`
 
 ### 3.8 Materials
 

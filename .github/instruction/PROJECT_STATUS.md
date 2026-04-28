@@ -78,6 +78,12 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Da co API thong ke di hoc/nghi hoc theo tung tuan cua hoc sinh
 - Da co API thong ke theo `week range` cua hoc sinh
 
+### Record Attendance
+- Da co `RecordAttendance` entity
+- Da co CRUD API cho `RecordAttendance`
+- Chi ap dung cho `User` co role khac `STUDENT`
+- Da unique theo cap `user + lesson`
+
 ### ThamSo
 - Da co `ThamSo` entity
 - Da co repository
