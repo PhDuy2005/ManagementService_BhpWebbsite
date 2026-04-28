@@ -12,11 +12,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateRecordAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateRecordAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.service.RecordAttendanceService;
 import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 
@@ -62,5 +64,22 @@ public class RecordAttendanceController {
     public ResponseEntity<Void> deleteRecordAttendance(@PathVariable("id") UUID id) {
         recordAttendanceService.deleteRecordAttendance(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/user/{userUuid}/weekly-summary")
+    @ApiMessage("Thong ke record attendance theo tuan cho tung user")
+    public ResponseEntity<ResRecordAttendanceWeeklySummaryDTO> getWeeklySummaryByUser(
+            @PathVariable("userUuid") UUID userUuid,
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber) {
+        return ResponseEntity.ok(recordAttendanceService.fetchWeeklySummaryByUser(userUuid, schoolYear, weekNumber));
+    }
+
+    @GetMapping("/weekly-summary")
+    @ApiMessage("Thong ke record attendance theo tuan cho toan bo user khong phai student")
+    public ResponseEntity<List<ResRecordAttendanceWeeklySummaryDTO>> getWeeklySummaryForAllNonStudents(
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber) {
+        return ResponseEntity.ok(recordAttendanceService.fetchWeeklySummaryForAllNonStudents(schoolYear, weekNumber));
     }
 }

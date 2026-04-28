@@ -249,6 +249,32 @@ Notes:
 - `RECORD_ATTENDANCE` phuc vu doi tuong khong phai student
 - He thong hien tai chi chap nhan `User` co role khac `STUDENT`
 - Unique theo cap `(user_uuid, lesson_uuid)`
+- Co thong ke theo tuan, nhom theo `lesson_type`
+- `ra_overtime` co the am de the hien di tre / ve som
+
+### 6.3 PENALTY
+
+| Field | Type | Description |
+|------|------|------------|
+| penalty_uuid | PK | ID |
+| lesson_uuid | FK | Buoi hoc |
+| user_uuid | FK | Nhan su |
+| penalty_content | text | Noi dung phat |
+
+### 6.4 TAG
+
+| Field | Type | Description |
+|------|------|------------|
+| tag_id | PK | ID |
+| tag_name | string | Ten tag |
+| tag_description | string | Mo ta |
+
+### 6.5 PENALTY_TAG
+
+| Field | Type | Description |
+|------|------|------------|
+| penalty_uuid | FK | Phat |
+| tag_id | FK | Tag |
 
 ## 7. Cost System
 

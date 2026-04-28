@@ -1,8 +1,12 @@
 package com.DoAn1.ManagementService.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateRecordAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateRecordAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.domain.table.Lesson;
 import com.DoAn1.ManagementService.domain.table.RecordAttendance;
 import com.DoAn1.ManagementService.domain.table.User;
@@ -61,6 +66,13 @@ public class RecordAttendanceService {
                 });
     }
 
+    private List<User> resolveNonStudentUsers() {
+        return userRepository.findAll().stream()
+                .filter(user -> user.getRole() != null)
+                .filter(user -> !STUDENT_ROLE_NAME.equalsIgnoreCase(user.getRole().getName()))
+                .toList();
+    }
+
     private ResRecordAttendanceDTO convertToDTO(RecordAttendance recordAttendance) {
         return ResRecordAttendanceDTO.builder()
                 .id(recordAttendance.getId())
@@ -88,6 +100,51 @@ public class RecordAttendanceService {
                 .updatedAt(recordAttendance.getUpdatedAt())
                 .createdBy(recordAttendance.getCreatedBy())
                 .updatedBy(recordAttendance.getUpdatedBy())
+                .build();
+    }
+
+    private ResRecordAttendanceWeeklySummaryDTO buildWeeklySummary(User user, Integer schoolYear, Integer weekNumber,
+            List<RecordAttendance> schoolYearRecords) {
+        List<RecordAttendance> weekRecords = schoolYearRecords.stream()
+                .filter(recordAttendance -> recordAttendance.getUser().getId().equals(user.getId()))
+                .filter(recordAttendance -> recordAttendance.getLesson().getStudyWeek().getWeekNumber().equals(weekNumber))
+                .sorted(Comparator.comparing((RecordAttendance item) -> item.getLesson().getLessonDate())
+                        .thenComparing(item -> item.getLesson().getLessonStartTime()))
+                .toList();
+
+        UUID weekUuid = weekRecords.isEmpty() ? null : weekRecords.get(0).getLesson().getStudyWeek().getId();
+        Map<UUID, List<RecordAttendance>> groupedByLessonType = weekRecords.stream()
+                .collect(Collectors.groupingBy(item -> item.getLesson().getLessonType().getId(),
+                        java.util.LinkedHashMap::new, Collectors.toList()));
+
+        List<ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary> lessonTypeSummaries = new ArrayList<>();
+        for (List<RecordAttendance> lessonTypeRecords : groupedByLessonType.values()) {
+            RecordAttendance firstRecord = lessonTypeRecords.get(0);
+            int totalLessonTime = lessonTypeRecords.stream().mapToInt(RecordAttendance::getLessonTime).sum();
+            int totalOvertime = lessonTypeRecords.stream().mapToInt(RecordAttendance::getOvertime).sum();
+
+            lessonTypeSummaries.add(ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary.builder()
+                    .lessonTypeUuid(firstRecord.getLesson().getLessonType().getId())
+                    .lessonTypeName(firstRecord.getLesson().getLessonType().getName())
+                    .recordCount(lessonTypeRecords.size())
+                    .totalLessonTime(totalLessonTime)
+                    .totalOvertime(totalOvertime)
+                    .records(lessonTypeRecords.stream().map(this::convertToDTO).toList())
+                    .build());
+        }
+
+        return ResRecordAttendanceWeeklySummaryDTO.builder()
+                .userUuid(user.getId())
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .roleName(user.getRole() == null ? null : user.getRole().getName())
+                .weekUuid(weekUuid)
+                .weekNumber(weekNumber)
+                .schoolYear(schoolYear)
+                .lessonTypeSummaries(lessonTypeSummaries)
+                .totalRecords(weekRecords.size())
+                .totalLessonTime(weekRecords.stream().mapToInt(RecordAttendance::getLessonTime).sum())
+                .totalOvertime(weekRecords.stream().mapToInt(RecordAttendance::getOvertime).sum())
                 .build();
     }
 
@@ -153,5 +210,24 @@ public class RecordAttendanceService {
         RecordAttendance recordAttendance = recordAttendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Record attendance with id " + id + " does not exist"));
         recordAttendanceRepository.delete(recordAttendance);
+    }
+
+    @Transactional(readOnly = true)
+    public ResRecordAttendanceWeeklySummaryDTO fetchWeeklySummaryByUser(UUID userUuid, Integer schoolYear,
+            Integer weekNumber) {
+        User user = resolveUser(userUuid);
+        validateNonStudentUser(user);
+        List<RecordAttendance> schoolYearRecords = recordAttendanceRepository.findByUserIdAndLessonStudyWeekSchoolYear(
+                userUuid, schoolYear);
+        return buildWeeklySummary(user, schoolYear, weekNumber, schoolYearRecords);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResRecordAttendanceWeeklySummaryDTO> fetchWeeklySummaryForAllNonStudents(Integer schoolYear,
+            Integer weekNumber) {
+        List<RecordAttendance> schoolYearRecords = recordAttendanceRepository.findByLessonStudyWeekSchoolYear(schoolYear);
+        return resolveNonStudentUsers().stream()
+                .map(user -> buildWeeklySummary(user, schoolYear, weekNumber, schoolYearRecords))
+                .toList();
     }
 }

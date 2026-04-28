@@ -499,8 +499,56 @@ Dung cho doi tuong khong phai student, nhu TA / giao vien / cong tac vien.
 Rule:
 - `userUuid` phai la user co role khac `STUDENT`
 - moi `user + lesson` chi co toi da 1 `record attendance`
+- `overtime` co the am de the hien di tre / ve som
 
-## 12. Luong frontend de nghi
+### 11.3 Thong ke tuan cho tung user
+`GET /record-attendances/user/{userUuid}/weekly-summary?schoolYear=2026&weekNumber=10`
+
+Tra ve:
+- thong tin user
+- thong tin tuan
+- danh sach summary theo `lessonType`
+- tong so record
+- tong `lessonTime`
+- tong `overtime`
+
+### 11.4 Thong ke tuan cho toan bo non-student user
+`GET /record-attendances/weekly-summary?schoolYear=2026&weekNumber=10`
+
+Tra ve:
+- danh sach summary theo tung user khong phai student
+
+## 12. Penalty va Tag
+
+### 12.1 Tag CRUD
+- `GET /tags`
+- `GET /tags/{id}`
+- `POST /tags`
+- `PUT /tags/{id}`
+- `DELETE /tags/{id}`
+
+### 12.2 Penalty CRUD
+- `GET /penalties`
+- `GET /penalties/{id}`
+- `POST /penalties`
+- `PUT /penalties/{id}`
+- `DELETE /penalties/{id}`
+
+Request create penalty:
+```json
+{
+  "lessonUuid": "lesson-uuid",
+  "userUuid": "staff-user-uuid",
+  "content": "Di tre 20 phut",
+  "tagIds": [1, 2]
+}
+```
+
+Rule:
+- penalty hien tai ap dung cho user khong phai `STUDENT`
+- mot penalty co the gan nhieu tag
+
+## 13. Luong frontend de nghi
 
 ### 10.1 Luong manager tao cau hinh hoc
 1. Goi `GET /grades`
@@ -520,7 +568,7 @@ Rule:
 2. Manager xem danh sach hoc sinh `WAITING`
 3. Manager tao `PERIOD` khi chot tu van
 
-## 13. Cac diem frontend can tranh
+## 14. Cac diem frontend can tranh
 
 - Khong tu tinh `estimate_expire_date` o frontend
 - Khong tu sua `debt` cua student
@@ -528,7 +576,7 @@ Rule:
 - Khi tao `PERIOD`, neu da co `periodSettingId` va `timetableTemplateId` thi frontend nen uu tien gui 2 field nay
 - Khi can tra cuu hoc sinh, uu tien dung `user_uuid`; `studentID + schoolYear` hop cho man hinh van hanh
 
-## 14. Goi y bo sung tiep theo
+## 15. Goi y bo sung tiep theo
 
 Neu can ho tro frontend tot hon nua, nen bo sung:
 - API filter `PERIOD` theo student

@@ -83,6 +83,15 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Da co CRUD API cho `RecordAttendance`
 - Chi ap dung cho `User` co role khac `STUDENT`
 - Da unique theo cap `user + lesson`
+- Da co thong ke theo tuan cho tung user, nhom theo `LessonType`
+- Da co thong ke theo tuan cho toan bo non-student user
+- `overtime` cho phep gia tri am
+
+### Penalty va Tag
+- Da co `Tag` entity va CRUD API
+- Da co `Penalty` entity va CRUD API
+- `Penalty` gan voi `lesson`, `user`, `content`
+- `Penalty` ho tro many-to-many voi `Tag`
 
 ### ThamSo
 - Da co `ThamSo` entity

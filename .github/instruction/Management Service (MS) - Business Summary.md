@@ -113,8 +113,16 @@ Chuc nang:
 - Ghi nhan gio lam cua TA
 - `RECORD_ATTENDANCE` phuc vu diem danh / cham cong doi tuong khong phai student
 - Doi tuong ap dung hien tai: user co role khac `STUDENT`
+- Co thong ke theo tuan cho tung user va toan bo non-student user, nhom theo `LessonType`
+- `overtime` co the am de the hien di tre / ve som
 
-### 3.8 Materials
+### 3.8 Penalty
+
+Chuc nang:
+- Ghi nhan phat cho doi tuong khong phai student theo tung lesson
+- Ho tro gan `Tag` cho penalty
+
+### 3.9 Materials
 
 Chuc nang:
 - Luu file va bai giang online theo grade / week

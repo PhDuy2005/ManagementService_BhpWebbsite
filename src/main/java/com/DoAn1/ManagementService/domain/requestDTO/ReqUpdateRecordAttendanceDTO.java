@@ -21,6 +21,5 @@ public class ReqUpdateRecordAttendanceDTO {
     @Min(value = 0, message = "lessonTime khong duoc nho hon 0")
     private Integer lessonTime;
 
-    @Min(value = 0, message = "overtime khong duoc nho hon 0")
     private Integer overtime;
 }

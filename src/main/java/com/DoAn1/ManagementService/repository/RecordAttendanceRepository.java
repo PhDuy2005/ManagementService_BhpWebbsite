@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,4 +12,8 @@ import com.DoAn1.ManagementService.domain.table.RecordAttendance;
 @Repository
 public interface RecordAttendanceRepository extends JpaRepository<RecordAttendance, UUID> {
     Optional<RecordAttendance> findByUserIdAndLessonId(UUID userId, UUID lessonId);
+
+    List<RecordAttendance> findByUserIdAndLessonStudyWeekSchoolYear(UUID userId, Integer schoolYear);
+
+    List<RecordAttendance> findByLessonStudyWeekSchoolYear(Integer schoolYear);
 }

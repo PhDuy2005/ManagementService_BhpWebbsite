@@ -1,0 +1,169 @@
+package com.DoAn1.ManagementService.service;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.DoAn1.ManagementService.domain.requestDTO.ReqCreatePenaltyDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdatePenaltyDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResPenaltyDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResTagDTO;
+import com.DoAn1.ManagementService.domain.table.Lesson;
+import com.DoAn1.ManagementService.domain.table.Penalty;
+import com.DoAn1.ManagementService.domain.table.Tag;
+import com.DoAn1.ManagementService.domain.table.User;
+import com.DoAn1.ManagementService.repository.LessonRepository;
+import com.DoAn1.ManagementService.repository.PenaltyRepository;
+import com.DoAn1.ManagementService.repository.TagRepository;
+import com.DoAn1.ManagementService.repository.UserRepository;
+import com.DoAn1.ManagementService.util.error.IdInvalidException;
+
+@Service
+public class PenaltyService {
+    private static final String STUDENT_ROLE_NAME = "STUDENT";
+
+    private final PenaltyRepository penaltyRepository;
+    private final LessonRepository lessonRepository;
+    private final UserRepository userRepository;
+    private final TagRepository tagRepository;
+
+    public PenaltyService(PenaltyRepository penaltyRepository, LessonRepository lessonRepository,
+            UserRepository userRepository, TagRepository tagRepository) {
+        this.penaltyRepository = penaltyRepository;
+        this.lessonRepository = lessonRepository;
+        this.userRepository = userRepository;
+        this.tagRepository = tagRepository;
+    }
+
+    private Lesson resolveLesson(UUID lessonUuid) {
+        return lessonRepository.findById(lessonUuid)
+                .orElseThrow(() -> new IdInvalidException("Lesson with id " + lessonUuid + " does not exist"));
+    }
+
+    private User resolveUser(UUID userUuid) {
+        return userRepository.findById(userUuid)
+                .orElseThrow(() -> new IdInvalidException("User with user_uuid " + userUuid + " does not exist"));
+    }
+
+    private void validateNonStudentUser(User user) {
+        if (user.getRole() == null) {
+            throw new IllegalArgumentException("User chua co role, khong the ghi penalty");
+        }
+        if (STUDENT_ROLE_NAME.equalsIgnoreCase(user.getRole().getName())) {
+            throw new IllegalArgumentException("Penalty nay khong ap dung cho student");
+        }
+    }
+
+    private Set<Tag> resolveTags(Set<Long> tagIds) {
+        if (tagIds == null || tagIds.isEmpty()) {
+            return new HashSet<>();
+        }
+        List<Tag> tags = tagRepository.findAllById(tagIds);
+        if (tags.size() != tagIds.size()) {
+            throw new IdInvalidException("Mot hoac nhieu tag khong ton tai");
+        }
+        return new HashSet<>(tags);
+    }
+
+    private ResPenaltyDTO convertToDTO(Penalty penalty) {
+        return ResPenaltyDTO.builder()
+                .id(penalty.getId())
+                .lesson(ResPenaltyDTO.LessonInfo.builder()
+                        .lessonUuid(penalty.getLesson().getId())
+                        .weekUuid(penalty.getLesson().getStudyWeek().getId())
+                        .weekNumber(penalty.getLesson().getStudyWeek().getWeekNumber())
+                        .schoolYear(penalty.getLesson().getStudyWeek().getSchoolYear())
+                        .lessonTypeUuid(penalty.getLesson().getLessonType().getId())
+                        .lessonTypeName(penalty.getLesson().getLessonType().getName())
+                        .lessonDate(penalty.getLesson().getLessonDate())
+                        .lessonStartTime(penalty.getLesson().getLessonStartTime())
+                        .build())
+                .user(ResPenaltyDTO.UserInfo.builder()
+                        .userUuid(penalty.getUser().getId())
+                        .fullName(penalty.getUser().getFullName())
+                        .email(penalty.getUser().getEmail())
+                        .roleName(penalty.getUser().getRole() == null ? null : penalty.getUser().getRole().getName())
+                        .build())
+                .content(penalty.getContent())
+                .tags(penalty.getTags() == null ? Set.of() : penalty.getTags().stream()
+                        .map(tag -> ResTagDTO.builder()
+                                .id(tag.getId())
+                                .name(tag.getName())
+                                .description(tag.getDescription())
+                                .createdAt(tag.getCreatedAt())
+                                .updatedAt(tag.getUpdatedAt())
+                                .createdBy(tag.getCreatedBy())
+                                .updatedBy(tag.getUpdatedBy())
+                                .build())
+                        .collect(Collectors.toSet()))
+                .createdAt(penalty.getCreatedAt())
+                .updatedAt(penalty.getUpdatedAt())
+                .createdBy(penalty.getCreatedBy())
+                .updatedBy(penalty.getUpdatedBy())
+                .build();
+    }
+
+    @Transactional
+    public ResPenaltyDTO createPenalty(ReqCreatePenaltyDTO request) {
+        Lesson lesson = resolveLesson(request.getLessonUuid());
+        User user = resolveUser(request.getUserUuid());
+        validateNonStudentUser(user);
+
+        Penalty penalty = Penalty.builder()
+                .lesson(lesson)
+                .user(user)
+                .content(request.getContent())
+                .tags(resolveTags(request.getTagIds()))
+                .build();
+        return convertToDTO(penaltyRepository.save(penalty));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResPenaltyDTO> fetchAllPenalties() {
+        return penaltyRepository.findAll().stream()
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ResPenaltyDTO fetchPenaltyById(UUID id) {
+        Penalty penalty = penaltyRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
+        return convertToDTO(penalty);
+    }
+
+    @Transactional
+    public ResPenaltyDTO updatePenalty(UUID id, ReqUpdatePenaltyDTO request) {
+        Penalty penalty = penaltyRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
+
+        if (request.getLessonUuid() != null) {
+            penalty.setLesson(resolveLesson(request.getLessonUuid()));
+        }
+        if (request.getUserUuid() != null) {
+            User user = resolveUser(request.getUserUuid());
+            validateNonStudentUser(user);
+            penalty.setUser(user);
+        }
+        if (request.getContent() != null) {
+            penalty.setContent(request.getContent());
+        }
+        if (request.getTagIds() != null) {
+            penalty.setTags(resolveTags(request.getTagIds()));
+        }
+
+        return convertToDTO(penaltyRepository.save(penalty));
+    }
+
+    @Transactional
+    public void deletePenalty(UUID id) {
+        Penalty penalty = penaltyRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
+        penaltyRepository.delete(penalty);
+    }
+}

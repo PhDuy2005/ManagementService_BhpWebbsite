@@ -28,6 +28,5 @@ public class ReqCreateRecordAttendanceDTO {
     private Integer lessonTime;
 
     @NotNull(message = "overtime khong duoc de trong")
-    @Min(value = 0, message = "overtime khong duoc nho hon 0")
     private Integer overtime;
 }
