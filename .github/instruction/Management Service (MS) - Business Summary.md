@@ -133,6 +133,8 @@ Chuc nang:
 
 Chuc nang:
 - Luu file va bai giang online theo grade / week
+- Hoc sinh chi duoc xem hoc lieu thuoc `GRADE` cua minh
+- Hoc sinh duoc xem hoc lieu trong cua so tu `student_first_enroll_date` den `estimate_expire_date` muon nhat trong cac `PERIOD`
 
 ### 3.9 Finance
 

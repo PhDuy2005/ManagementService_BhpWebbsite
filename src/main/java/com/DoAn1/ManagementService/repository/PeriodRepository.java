@@ -17,6 +17,7 @@ public interface PeriodRepository extends JpaRepository<Period, UUID>, JpaSpecif
     long countByPeriodSettingId(UUID periodSettingId);
     long countByTimetableTemplateId(UUID timetableTemplateId);
     List<Period> findByStudentIdAndSchoolYear(UUID studentId, Integer schoolYear);
+    List<Period> findByStudentId(UUID studentId);
 
     @Query("select coalesce(sum(p.debt), 0) from Period p where p.student.id = :studentId")
     BigDecimal sumDebtByStudentId(@Param("studentId") UUID studentId);

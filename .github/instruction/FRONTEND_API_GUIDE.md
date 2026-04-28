@@ -611,3 +611,56 @@ Neu can ho tro frontend tot hon nua, nen bo sung:
 - API filter `PERIOD` theo student
 - API filter `TIMETABLE_TEMPLATE` theo `grade + schoolYear`
 - API option/dropdown tong hop cho dashboard manager
+
+## 17. Materials
+
+### 17.1 Online Lecture CRUD
+- `GET /online-lectures`
+- `GET /online-lectures/{id}`
+- `POST /online-lectures`
+- `PUT /online-lectures/{id}`
+- `DELETE /online-lectures/{id}`
+
+Request create:
+```json
+{
+  "studyWeekId": "week-uuid",
+  "gradeId": 1,
+  "name": "Ham so bac hai",
+  "overview": "Tong hop cong thuc",
+  "link": "https://example.com/lecture",
+  "validFrom": "2026-04-01",
+  "validTo": "2026-05-15"
+}
+```
+
+### 17.2 Learning File CRUD
+- `GET /learning-files`
+- `GET /learning-files/{id}`
+- `POST /learning-files`
+- `PUT /learning-files/{id}`
+- `DELETE /learning-files/{id}`
+
+Request create:
+```json
+{
+  "name": "Tai lieu chuong 1",
+  "gradeId": 1,
+  "overview": "Bai tap co ban",
+  "chapter": "Chuong 1",
+  "link": "https://example.com/file",
+  "validFrom": "2026-04-01",
+  "validTo": "2026-05-15"
+}
+```
+
+### 17.3 Student xem hoc lieu
+- `GET /online-lectures/student/{userUuid}`
+- `GET /learning-files/student/{userUuid}`
+
+Rule truy cap:
+- hoc sinh phai co `student_first_enroll_date`
+- hoc sinh phai co it nhat 1 `PERIOD`
+- chi xem duoc hoc lieu thuoc `GRADE` cua minh
+- cua so truy cap = tu `student_first_enroll_date` den `estimate_expire_date` muon nhat trong cac `PERIOD`
+- hoc lieu duoc tra ve neu khoang `validFrom -> validTo` overlap voi cua so truy cap nay

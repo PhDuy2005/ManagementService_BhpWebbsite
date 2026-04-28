@@ -319,6 +319,14 @@ Enum `cost_paid_status`:
 | lecture_valid_from | date | Bat dau |
 | lecture_valid_to | date | Ket thuc |
 
+Notes:
+- Hoc sinh chi xem duoc `ONLINE_LECTURE` thuoc `GRADE` cua minh
+- Dieu kien truy cap hoc lieu cua hoc sinh:
+  - `student_first_enroll_date` da ton tai
+  - Co it nhat 1 `PERIOD`
+  - Cua so truy cap = tu `student_first_enroll_date` den `estimate_expire_date` muon nhat trong cac `PERIOD`
+- `ONLINE_LECTURE` duoc xem neu khoang `lecture_valid_from -> lecture_valid_to` overlap voi cua so truy cap cua hoc sinh
+
 ### 8.2 FILE
 
 | Field | Type | Description |
@@ -331,6 +339,10 @@ Enum `cost_paid_status`:
 | file_link | string | Link |
 | file_valid_from | date | Bat dau |
 | file_valid_to | date | Ket thuc |
+
+Notes:
+- Hoc sinh chi xem duoc `FILE` thuoc `GRADE` cua minh
+- `FILE` duoc xem neu khoang `file_valid_from -> file_valid_to` overlap voi cua so truy cap cua hoc sinh
 
 ## Business Logic Summary
 

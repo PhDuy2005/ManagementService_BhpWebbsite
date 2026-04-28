@@ -98,6 +98,16 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Da co `Cost` entity va CRUD API
 - `Cost` tach rieng voi domain `Penalty`
 
+### Materials
+- Da co `OnlineLecture` entity va CRUD API
+- Da co `LearningFile` entity va CRUD API
+- Da co API student xem `OnlineLecture`
+- Da co API student xem `LearningFile`
+- Rule truy cap hoc lieu da dua tren:
+  - `student_first_enroll_date`
+  - `estimate_expire_date` muon nhat trong cac `PERIOD`
+  - `GRADE` cua hoc sinh
+
 ### ThamSo
 - Da co `ThamSo` entity
 - Da co repository
