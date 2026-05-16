@@ -2,6 +2,7 @@ package com.DoAn1.ManagementService.repository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +26,8 @@ public interface LessonRepository extends JpaRepository<Lesson, UUID> {
             LocalDate lessonDate,
             LocalTime lessonStartTime,
             Long gradeId);
+
+    List<Lesson> findByStudyWeekId(UUID studyWeekId);
 
     void deleteByStudyWeekId(UUID studyWeekId);
 }

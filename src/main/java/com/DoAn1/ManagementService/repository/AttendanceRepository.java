@@ -18,6 +18,8 @@ import com.DoAn1.ManagementService.domain.table.Attendance;
 public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     boolean existsByStudentIdAndLessonId(UUID studentId, UUID lessonId);
 
+    boolean existsByLessonId(UUID lessonId);
+
     Optional<Attendance> findByStudentIdAndLessonId(UUID studentId, UUID lessonId);
 
     List<Attendance> findByStudentIdAndLessonStudyWeekSchoolYear(UUID studentId, Integer schoolYear);
