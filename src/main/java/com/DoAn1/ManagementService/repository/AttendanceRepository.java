@@ -20,9 +20,13 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
 
     boolean existsByLessonId(UUID lessonId);
 
+    long countByLessonId(UUID lessonId);
+
     Optional<Attendance> findByStudentIdAndLessonId(UUID studentId, UUID lessonId);
 
     List<Attendance> findByStudentIdAndLessonStudyWeekSchoolYear(UUID studentId, Integer schoolYear);
+
+    List<Attendance> findByLessonStudyWeekSchoolYear(Integer schoolYear);
 
     @Query("""
             select a from Attendance a

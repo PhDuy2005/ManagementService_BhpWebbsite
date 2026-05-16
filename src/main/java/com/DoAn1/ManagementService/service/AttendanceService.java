@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklyLessonGroupedDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.domain.table.Attendance;
 import com.DoAn1.ManagementService.domain.table.Lesson;
@@ -332,5 +333,82 @@ public class AttendanceService {
         return studyWeeks.stream()
                 .map(studyWeek -> buildWeeklySummary(student, studyWeek, schoolYearAttendances))
                 .toList();
+    }
+
+    private List<Student> resolveStudentsForWeeklySummary(Long gradeId) {
+        return studentRepository.findAll().stream()
+                .filter(student -> gradeId == null
+                        || (student.getGrades() != null
+                                && student.getGrades().stream().anyMatch(grade -> grade.getId().equals(gradeId))))
+                .sorted(Comparator.comparing((Student student) -> student.getStudentId() == null ? "" : student.getStudentId())
+                        .thenComparing(student -> student.getUser().getFullName()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResAttendanceWeeklySummaryDTO> fetchWeeklySummaryForAllStudents(Integer schoolYear,
+            Integer weekNumber, Long gradeId) {
+        StudyWeek studyWeek = studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
+                .orElseThrow(() -> new IdInvalidException(
+                        "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear
+                                + " does not exist"));
+
+        List<Attendance> schoolYearAttendances = attendanceRepository.findByLessonStudyWeekSchoolYear(schoolYear);
+
+        return resolveStudentsForWeeklySummary(gradeId).stream()
+                .map(student -> buildWeeklySummary(student, studyWeek, schoolYearAttendances))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResAttendanceWeeklySummaryDTO> fetchWeeklyAbsentOnlySummaryForAllStudents(Integer schoolYear,
+            Integer weekNumber, Long gradeId) {
+        return fetchWeeklySummaryForAllStudents(schoolYear, weekNumber, gradeId).stream()
+                .filter(summary -> summary.getAbsentLessonTypes() != null && summary.getAbsentLessonTypes() > 0)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ResAttendanceWeeklyLessonGroupedDTO fetchWeeklyLessonGroupedSummary(Integer schoolYear, Integer weekNumber,
+            Long gradeId) {
+        StudyWeek studyWeek = studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
+                .orElseThrow(() -> new IdInvalidException(
+                        "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear
+                                + " does not exist"));
+
+        List<Lesson> lessons = lessonRepository.findByStudyWeekId(studyWeek.getId()).stream()
+                .filter(lesson -> gradeId == null || lesson.getGrade().getId().equals(gradeId))
+                .sorted(Comparator.comparing((Lesson lesson) -> lesson.getLessonType().getName())
+                        .thenComparing(Lesson::getLessonDate)
+                        .thenComparing(Lesson::getLessonStartTime))
+                .toList();
+
+        Map<UUID, List<Lesson>> lessonsByLessonType = lessons.stream()
+                .collect(java.util.stream.Collectors.groupingBy(
+                        lesson -> lesson.getLessonType().getId(),
+                        LinkedHashMap::new,
+                        java.util.stream.Collectors.toList()));
+
+        List<ResAttendanceWeeklyLessonGroupedDTO.LessonTypeGroup> lessonTypeGroups = lessonsByLessonType.values().stream()
+                .map(groupedLessons -> ResAttendanceWeeklyLessonGroupedDTO.LessonTypeGroup.builder()
+                        .lessonTypeUuid(groupedLessons.get(0).getLessonType().getId())
+                        .lessonTypeName(groupedLessons.get(0).getLessonType().getName())
+                        .lessons(groupedLessons.stream()
+                                .map(lesson -> ResAttendanceWeeklyLessonGroupedDTO.LessonItem.builder()
+                                        .lessonUuid(lesson.getId())
+                                        .lessonDate(lesson.getLessonDate())
+                                        .lessonStartTime(lesson.getLessonStartTime())
+                                        .studentAttendanceCount(attendanceRepository.countByLessonId(lesson.getId()))
+                                        .build())
+                                .toList())
+                        .build())
+                .toList();
+
+        return ResAttendanceWeeklyLessonGroupedDTO.builder()
+                .weekUuid(studyWeek.getId())
+                .weekNumber(studyWeek.getWeekNumber())
+                .schoolYear(studyWeek.getSchoolYear())
+                .lessonTypeGroups(lessonTypeGroups)
+                .build();
     }
 }

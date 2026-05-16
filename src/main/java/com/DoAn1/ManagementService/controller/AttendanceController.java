@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklyLessonGroupedDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.service.AttendanceService;
 import com.DoAn1.ManagementService.util.annotation.ApiMessage;
@@ -74,6 +75,15 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.fetchWeeklyAttendanceSummary(userUuid, schoolYear, weekNumber));
     }
 
+    @GetMapping(value = "/weekly-summary/student", params = { "studentUuid", "schoolYear" })
+    @ApiMessage("Thong ke di hoc nghi hoc cua hoc sinh theo tung tuan")
+    public ResponseEntity<List<ResAttendanceWeeklySummaryDTO>> getWeeklyAttendanceSummaryByStudentUuid(
+            @RequestParam("studentUuid") UUID studentUuid,
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam(value = "weekNumber", required = false) Integer weekNumber) {
+        return ResponseEntity.ok(attendanceService.fetchWeeklyAttendanceSummary(studentUuid, schoolYear, weekNumber));
+    }
+
     @GetMapping("/student/{userUuid}/weekly-summary/range")
     @ApiMessage("Thong ke di hoc nghi hoc cua hoc sinh theo week range")
     public ResponseEntity<List<ResAttendanceWeeklySummaryDTO>> getWeeklyAttendanceSummaryByRange(
@@ -84,5 +94,46 @@ public class AttendanceController {
         return ResponseEntity.ok(
                 attendanceService.fetchWeeklyAttendanceSummaryByRange(userUuid, schoolYear, fromWeekNumber,
                         toWeekNumber));
+    }
+
+    @GetMapping(value = "/weekly-summary/student/range", params = { "studentUuid", "schoolYear", "fromWeekNumber",
+            "toWeekNumber" })
+    @ApiMessage("Thong ke di hoc nghi hoc cua hoc sinh theo week range")
+    public ResponseEntity<List<ResAttendanceWeeklySummaryDTO>> getWeeklyAttendanceSummaryByRangeAndStudentUuid(
+            @RequestParam("studentUuid") UUID studentUuid,
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("fromWeekNumber") Integer fromWeekNumber,
+            @RequestParam("toWeekNumber") Integer toWeekNumber) {
+        return ResponseEntity.ok(
+                attendanceService.fetchWeeklyAttendanceSummaryByRange(studentUuid, schoolYear, fromWeekNumber,
+                        toWeekNumber));
+    }
+
+    @GetMapping("/weekly-summary")
+    @ApiMessage("Thong ke attendance trong tuan cua tat ca hoc sinh")
+    public ResponseEntity<List<ResAttendanceWeeklySummaryDTO>> getWeeklySummaryForAllStudents(
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber,
+            @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        return ResponseEntity.ok(attendanceService.fetchWeeklySummaryForAllStudents(schoolYear, weekNumber, gradeId));
+    }
+
+    @GetMapping("/weekly-summary/absent")
+    @ApiMessage("Thong ke hoc sinh vang trong tuan")
+    public ResponseEntity<List<ResAttendanceWeeklySummaryDTO>> getWeeklyAbsentOnlySummaryForAllStudents(
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber,
+            @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        return ResponseEntity
+                .ok(attendanceService.fetchWeeklyAbsentOnlySummaryForAllStudents(schoolYear, weekNumber, gradeId));
+    }
+
+    @GetMapping("/weekly-lesson-summary")
+    @ApiMessage("Thong ke lesson trong tuan nhom theo lesson type")
+    public ResponseEntity<ResAttendanceWeeklyLessonGroupedDTO> getWeeklyLessonGroupedSummary(
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber,
+            @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        return ResponseEntity.ok(attendanceService.fetchWeeklyLessonGroupedSummary(schoolYear, weekNumber, gradeId));
     }
 }
