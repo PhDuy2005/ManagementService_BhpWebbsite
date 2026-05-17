@@ -1,5 +1,7 @@
 package com.DoAn1.ManagementService.domain.responseDTO;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -34,6 +36,7 @@ public class ResLoginDTO {
     public static class UserGetAccount {
         private UserLogin user;
         private Role role;
+        private List<GradeAccess> grades;
     }
 
     @Data
@@ -51,5 +54,14 @@ public class ResLoginDTO {
     public static class Role {
         private Long roleId;
         private String roleName;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class GradeAccess {
+        private Long gradeId;
+        private String gradeName;
+        private LocalDate expiredDate;
     }
 }

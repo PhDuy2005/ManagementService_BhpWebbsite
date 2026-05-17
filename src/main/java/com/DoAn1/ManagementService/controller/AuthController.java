@@ -115,6 +115,7 @@ public class AuthController {
                     currentUserDB.getRole().getId(),
                     currentUserDB.getRole().getName()));
         }
+        userGetAccount.setGrades(this.securityUtil.resolveStudentGradeAccesses(currentUserDB.getId()));
         return ResponseEntity.ok(userGetAccount);
     }
 

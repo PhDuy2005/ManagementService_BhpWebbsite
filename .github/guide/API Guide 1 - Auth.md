@@ -26,12 +26,12 @@ Các API thành công được bọc theo format:
 {
   "statusCode": 200,
   "error": null,
-  "message": "Mo ta API",
+  "message": "Mô tả API",
   "data": {}
 }
 ```
 
-Các API lỗi thường trả trực tiếp object lỗi, tối thiểu frontend nên đọc:
+Các API lỗi thường trả trực tiếp object lỗi. Frontend tối thiểu nên đọc:
 - HTTP status code
 - message lỗi
 - error
@@ -52,6 +52,7 @@ Ví dụ format lỗi thường gặp:
 ### 4.1 POST `/api/v1/auth/login`
 
 #### Mục đích
+
 Đăng nhập hệ thống bằng email và mật khẩu.
 
 #### Input format
@@ -67,10 +68,10 @@ Request body:
 
 #### Validate input
 
-- `email`:
+- `email`
   - bắt buộc
   - đúng định dạng email
-- `password`:
+- `password`
   - bắt buộc
 
 #### Output format
@@ -95,6 +96,43 @@ Request body:
 }
 ```
 
+#### Dữ liệu hiện có trong access token
+
+`access_token` hiện encode các claim sau:
+- `sub`: email của user
+- `iat`
+- `exp`
+- `user`
+  - `id`
+  - `email`
+  - `fullName`
+- `role`
+  - `roleId`
+  - `roleName`
+- `grades`
+  - là danh sách grade access của user
+  - mỗi phần tử gồm:
+    - `gradeId`
+    - `gradeName`
+    - `expiredDate`
+
+Ví dụ phần `grades` trong token:
+
+```json
+[
+  {
+    "gradeId": 3,
+    "gradeName": "K12",
+    "expiredDate": "2026-08-08"
+  }
+]
+```
+
+Ý nghĩa nghiệp vụ:
+- claim này chủ yếu có ích cho học sinh
+- `expiredDate` là `estimate_expire_date` muộn nhất của các `Period` thuộc grade đó
+- nếu user không phải học sinh, hoặc không có grade phù hợp, `grades` là mảng rỗng
+
 #### Cookie trả về
 
 Response header có `Set-Cookie`:
@@ -106,7 +144,7 @@ Frontend web cần:
 
 #### Mô tả luồng
 
-Đăng nhập -> validate request body -> tạo `UsernamePasswordAuthenticationToken` từ `email + password` -> Spring Security authenticate -> lấy `User` từ DB theo email -> dựng response gồm `user`, `role` -> tạo `access token` -> tạo `refresh token` -> lưu `refresh token` mới vào DB của user -> set cookie `refresh_token` -> trả kết quả
+Đăng nhập -> validate request body -> tạo `UsernamePasswordAuthenticationToken` từ `email + password` -> Spring Security authenticate -> lấy `User` từ DB theo email -> dựng response gồm `user`, `role` -> tạo `access token` có kèm `grades` nếu có -> tạo `refresh token` -> lưu `refresh token` mới vào DB của user -> set cookie `refresh_token` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -123,6 +161,7 @@ Frontend web cần:
 ### 4.2 GET `/api/v1/auth/account`
 
 #### Mục đích
+
 Lấy thông tin tài khoản hiện tại dựa trên `access token`.
 
 #### Input format
@@ -151,14 +190,31 @@ Không có request body.
     "role": {
       "roleId": 1,
       "roleName": "STUDENT"
-    }
+    },
+    "grades": [
+      {
+        "gradeId": 3,
+        "gradeName": "K12",
+        "expiredDate": "2026-08-08"
+      }
+    ]
   }
 }
 ```
 
+#### Ý nghĩa field `grades`
+
+`grades` được backend tính theo cùng logic với `access_token`:
+- lấy danh sách `Student.grades`
+- với mỗi grade, tìm `estimate_expire_date` muộn nhất trong các `Period` của học sinh thuộc grade đó
+
+Kết quả:
+- student user: trả danh sách grade access thực tế
+- non-student user: `grades = []`
+
 #### Mô tả luồng
 
-Nhận `access token` từ header -> giải mã token để lấy subject hiện tại -> tìm user trong DB theo email -> dựng object `user + role` -> trả kết quả
+Nhận `access token` từ header -> giải mã token để lấy subject hiện tại -> tìm user trong DB theo email -> dựng object `user + role` -> tính `grades` từ `Student` và `Period` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -170,12 +226,14 @@ Nhận `access token` từ header -> giải mã token để lấy subject hiện
 #### Ghi chú cho frontend
 
 - API này thường được gọi sau login hoặc sau refresh thành công để đồng bộ lại user hiện tại trên client
+- Nếu frontend cần grade access để điều hướng màn hình, nên ưu tiên đọc từ API này thay vì tự decode token ở client
 
 ---
 
 ### 4.3 GET `/api/v1/auth/refresh`
 
 #### Mục đích
+
 Cấp lại `access token` mới bằng `refresh token`.
 
 #### Input format
@@ -210,6 +268,13 @@ Không có request body.
 }
 ```
 
+#### Dữ liệu trong access token mới
+
+Token mới được tạo lại theo đúng logic của login, nên vẫn có:
+- `user`
+- `role`
+- `grades`
+
 #### Cookie trả về
 
 Response sẽ set lại cookie `refresh_token` mới:
@@ -218,7 +283,7 @@ Response sẽ set lại cookie `refresh_token` mới:
 
 #### Mô tả luồng
 
-Nhận cookie `refresh_token` -> kiểm tra cookie có tồn tại không -> giải mã và validate refresh token -> lấy email từ token -> kiểm tra user trong DB có đúng refresh token này không -> tạo `access token` mới -> tạo `refresh token` mới -> lưu refresh token mới vào DB -> set lại cookie `refresh_token` -> trả kết quả
+Nhận cookie `refresh_token` -> kiểm tra cookie có tồn tại không -> giải mã và validate refresh token -> lấy email từ token -> kiểm tra user trong DB có đúng refresh token này không -> tạo `access token` mới có kèm `grades` nếu có -> tạo `refresh token` mới -> lưu refresh token mới vào DB -> set lại cookie `refresh_token` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -240,6 +305,7 @@ Nhận cookie `refresh_token` -> kiểm tra cookie có tồn tại không -> gi�
 ### 4.4 POST `/api/v1/auth/logout`
 
 #### Mục đích
+
 Đăng xuất tài khoản hiện tại.
 
 #### Input format
@@ -290,7 +356,7 @@ Nhận `access token` hiện tại -> lấy email người dùng từ security c
    - `access_token` trong body
    - `refresh_token` trong cookie `HttpOnly`
 3. Frontend lưu `access_token`
-4. Frontend có thể gọi `GET /api/v1/auth/account` để lấy lại user hiện tại nếu cần
+4. Frontend có thể gọi `GET /api/v1/auth/account` để lấy lại user hiện tại và `grades` nếu cần
 
 ### 5.2 Luồng gọi API khi access token hết hạn
 
@@ -316,6 +382,9 @@ Nhận `access token` hiện tại -> lấy email người dùng từ security c
   - response `login`
   - response `account`
   - response `refresh`
+- `grades` hiện có trong:
+  - claim của `access_token`
+  - response `account`
 - Password của học sinh được tạo mặc định từ số điện thoại khi học sinh được tạo bởi luồng đăng ký / quản lý học sinh
 - `refresh token` được lưu ở DB theo user, nên mỗi lần login hoặc refresh sẽ thay thế token cũ
 - Frontend không nên tự suy diễn quyền chỉ từ UI; quyền thực tế vẫn phụ thuộc backend
