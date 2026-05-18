@@ -27,6 +27,17 @@ Theo nghiệp vụ hiện tại:
 - nếu update có gửi `items`, backend sẽ thay toàn bộ danh sách item cũ, không merge từng item
 - không được xóa `TimetableTemplate` nếu đã có `Period` đang gắn template đó
 
+### 2.1 Ý nghĩa “template hiện hành”
+
+Các API lấy template theo grade hoặc theo student đang dùng khái niệm `template hiện hành`.
+
+Backend hiểu `template hiện hành` là:
+- `active = true`
+- `applyFrom <= ngày hiện tại`
+- nếu có nhiều template cùng hợp lệ cho một grade:
+  - ưu tiên `applyFrom` mới nhất
+  - nếu vẫn trùng thì ưu tiên `schoolYear` lớn hơn
+
 ## 3. Ghi chú chung cho frontend
 
 - Base path của module: `/api/v1/timetable-templates`
@@ -47,7 +58,7 @@ Theo nghiệp vụ hiện tại:
 {
   "statusCode": 200,
   "error": null,
-  "message": "Mo ta API",
+  "message": "Mô tả API",
   "data": {}
 }
 ```
@@ -93,11 +104,39 @@ Theo nghiệp vụ hiện tại:
 }
 ```
 
+### 4.4 Cấu trúc response cho API `student/me`
+
+```json
+{
+  "gradeId": 3,
+  "gradeName": "K12",
+  "expiredDate": "2026-08-08",
+  "timetableTemplate": {
+    "timetable_template_uuid": "019dc333-d60d-7607-b06c-baea94cdf4c9",
+    "timetable_template_name": "K12-2026-DEFAULT",
+    "grade": {
+      "id": 3,
+      "name": "K12"
+    },
+    "school_year": 2026,
+    "apply_from": "2026-01-01",
+    "active": true,
+    "items": []
+  }
+}
+```
+
+Ý nghĩa:
+- `gradeId`, `gradeName`, `expiredDate` lấy từ claim `grades` trong token
+- `timetableTemplate` là template hiện hành tương ứng với grade đó
+- nếu grade có trong token nhưng chưa có template hiện hành, `timetableTemplate = null`
+
 ## 5. Danh sách API
 
 ### 5.1 GET `/api/v1/timetable-templates`
 
 #### Mục đích
+
 Lấy toàn bộ danh sách `TimetableTemplate`.
 
 #### Input format
@@ -121,6 +160,7 @@ Nhận request -> truy vấn toàn bộ bảng `TIMETABLE_TEMPLATE` -> map từn
 ### 5.2 GET `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
+
 Lấy chi tiết một `TimetableTemplate` theo `UUID`.
 
 #### Input format
@@ -143,9 +183,150 @@ Nhận `timetableTemplateUuid` -> tìm template trong DB theo id -> map sang `Re
 
 ---
 
-### 5.3 POST `/api/v1/timetable-templates`
+### 5.3 GET `/api/v1/timetable-templates/grade-id/{gradeId}`
 
 #### Mục đích
+
+Lấy `TimetableTemplate` hiện hành theo `gradeId`.
+
+#### Input format
+
+Path variable:
+- `gradeId`: `Long`
+
+Ví dụ:
+
+```http
+GET /api/v1/timetable-templates/grade-id/3
+```
+
+#### Output format
+
+Response là một `ResTimetableTemplateDTO`.
+
+#### Mô tả luồng
+
+Nhận `gradeId` -> kiểm tra `Grade` có tồn tại không -> truy vấn template hiện hành của grade đó với điều kiện `active = true` và `applyFrom <= today` -> nếu có nhiều bản ghi hợp lệ thì lấy bản mới nhất -> map sang DTO -> trả kết quả
+
+#### Exception có thể trả về
+
+- `400/404` tùy global exception handler hiện tại
+  - `Grade with id ... does not exist`
+  - `Khong tim thay timetable template hien hanh cho gradeId ...`
+
+#### Ghi chú cho frontend
+
+- API này phù hợp cho màn hình quản lý muốn load nhanh lịch tuần chuẩn của một khối cụ thể
+
+---
+
+### 5.4 GET `/api/v1/timetable-templates/grade-name/{gradeName}`
+
+#### Mục đích
+
+Lấy `TimetableTemplate` hiện hành theo `gradeName`.
+
+#### Input format
+
+Path variable:
+- `gradeName`: `String`
+
+Ví dụ:
+
+```http
+GET /api/v1/timetable-templates/grade-name/K12
+```
+
+#### Output format
+
+Response là một `ResTimetableTemplateDTO`.
+
+#### Mô tả luồng
+
+Nhận `gradeName` -> kiểm tra `Grade` có tồn tại theo tên không -> truy vấn template hiện hành của grade đó với điều kiện `active = true` và `applyFrom <= today` -> nếu có nhiều bản ghi hợp lệ thì lấy bản mới nhất -> map sang DTO -> trả kết quả
+
+#### Exception có thể trả về
+
+- `400/404` tùy global exception handler hiện tại
+  - `Grade with name ... does not exist`
+  - `Khong tim thay timetable template hien hanh cho gradeName ...`
+
+#### Ghi chú cho frontend
+
+- API này phù hợp nếu frontend đang thao tác theo tên khối (`K10`, `K11`, `K12`) thay vì `gradeId`
+
+---
+
+### 5.5 GET `/api/v1/timetable-templates/student/me`
+
+#### Mục đích
+
+Lấy template hiện hành cho từng grade mà học sinh hiện tại đang học.
+
+#### Input format
+
+Header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+Không có request body.
+
+#### Output format
+
+Response là mảng `ResStudentTimetableTemplateDTO`.
+
+Ví dụ:
+
+```json
+{
+  "statusCode": 200,
+  "error": null,
+  "message": "Lay timetable template hien hanh theo cac grade cua hoc sinh hien tai",
+  "data": [
+    {
+      "gradeId": 3,
+      "gradeName": "K12",
+      "expiredDate": "2026-08-08",
+      "timetableTemplate": {
+        "timetable_template_uuid": "019dc333-d60d-7607-b06c-baea94cdf4c9",
+        "timetable_template_name": "K12-2026-DEFAULT",
+        "grade": {
+          "id": 3,
+          "name": "K12"
+        },
+        "school_year": 2026,
+        "apply_from": "2026-01-01",
+        "active": true,
+        "items": []
+      }
+    }
+  ]
+}
+```
+
+#### Mô tả luồng
+
+Nhận `access token` hiện tại -> dùng `SecurityUtil` đọc claim `grades` trong token -> với từng grade trong token, truy vấn template hiện hành tương ứng -> trả danh sách kết quả theo từng grade
+
+#### Exception có thể trả về
+
+- `401 Unauthorized`
+  - không có `Authorization` header
+  - token không hợp lệ hoặc hết hạn
+
+#### Ghi chú cho frontend
+
+- API này không tự đọc trực tiếp từ DB để xác định grade học sinh, mà đọc từ claim `grades` đã được encode trong token
+- nếu frontend vừa đổi trạng thái period/grade của học sinh, nên refresh token hoặc gọi lại luồng auth phù hợp trước khi dùng API này để tránh dữ liệu trong token bị cũ
+
+---
+
+### 5.6 POST `/api/v1/timetable-templates`
+
+#### Mục đích
+
 Tạo mới một `TimetableTemplate`.
 
 #### Input format
@@ -219,17 +400,18 @@ Tạo timetable template -> validate request body -> kiểm tra `gradeId` tồn 
 #### Ghi chú cho frontend
 
 - Service hiện tại không chặn trùng slot
-- Tức là về mặt code hiện tại, frontend có thể gửi 2 item trùng hoàn toàn:
+- tức là về mặt code hiện tại, frontend có thể gửi 2 item trùng hoàn toàn:
   - cùng `lessonTypeId`
   - cùng `dayOfWeek`
   - cùng `startTime`
-- Nếu muốn dữ liệu sạch, frontend nên tự chặn trùng trước ở UI
+- nếu muốn dữ liệu sạch, frontend nên tự chặn trùng trước ở UI
 
 ---
 
-### 5.4 PUT `/api/v1/timetable-templates/{id}`
+### 5.7 PUT `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
+
 Cập nhật một `TimetableTemplate`.
 
 #### Input format
@@ -264,8 +446,8 @@ Request body:
 
 #### Hành vi update quan trọng
 
-- Update là partial update cho các field chính
-- Riêng `items`:
+- update là partial update cho các field chính
+- riêng `items`:
   - nếu **không truyền** thì backend giữ nguyên item cũ
   - nếu **có truyền** thì backend:
     - xóa toàn bộ item cũ trong collection
@@ -290,13 +472,14 @@ Cập nhật timetable template -> tìm template hiện tại theo id -> update 
 
 #### Ghi chú cho frontend
 
-- Nếu frontend chỉ sửa 1 item, nên load danh sách hiện tại, sửa trên client rồi gửi lại toàn bộ `items`
+- nếu frontend chỉ sửa 1 item, nên load danh sách hiện tại, sửa trên client rồi gửi lại toàn bộ `items`
 
 ---
 
-### 5.5 DELETE `/api/v1/timetable-templates/{id}`
+### 5.8 DELETE `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
+
 Xóa một `TimetableTemplate`.
 
 #### Input format
@@ -371,12 +554,25 @@ Kết quả:
 3. Nếu sửa items, gửi lại toàn bộ danh sách mới
 4. Gọi `PUT /api/v1/timetable-templates/{id}`
 
+### 7.3 Màn hình học sinh xem lịch tuần theo grade đang học
+
+1. Frontend giữ `access_token` hiện tại
+2. Gọi `GET /api/v1/timetable-templates/student/me`
+3. Nhận về danh sách grade mà học sinh đang học, kèm template hiện hành của từng grade
+4. Hiển thị theo từng grade:
+   - tên grade
+   - ngày hết hạn học (`expiredDate`)
+   - các slot học trong template hiện hành
+
 ## 8. Danh sách endpoint tóm tắt
 
 | Method | Path | Mục đích |
 |------|------|------|
 | GET | `/api/v1/timetable-templates` | Lấy danh sách timetable template |
 | GET | `/api/v1/timetable-templates/{id}` | Lấy chi tiết timetable template |
+| GET | `/api/v1/timetable-templates/grade-id/{gradeId}` | Lấy template hiện hành theo grade id |
+| GET | `/api/v1/timetable-templates/grade-name/{gradeName}` | Lấy template hiện hành theo grade name |
+| GET | `/api/v1/timetable-templates/student/me` | Lấy template hiện hành theo các grade của học sinh hiện tại |
 | POST | `/api/v1/timetable-templates` | Tạo timetable template |
 | PUT | `/api/v1/timetable-templates/{id}` | Cập nhật timetable template |
 | DELETE | `/api/v1/timetable-templates/{id}` | Xóa timetable template |
