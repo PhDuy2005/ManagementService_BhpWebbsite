@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateGradeDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateGradeDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResGradeListDTO;
 import com.DoAn1.ManagementService.service.GradeService;
 import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 
@@ -32,7 +33,7 @@ public class GradeController {
 
     @GetMapping
     @ApiMessage("Lay danh sach grades")
-    public ResponseEntity<List<ResGradeDTO>> getAllGrades() {
+    public ResponseEntity<ResGradeListDTO> getAllGrades() {
         return ResponseEntity.ok(gradeService.fetchAllGrades());
     }
 

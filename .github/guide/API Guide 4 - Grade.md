@@ -23,6 +23,9 @@ Các giá trị đang dùng phổ biến:
 - Base path của module: `/api/v1/grades`
 - Response thành công được bọc theo `RestResponse`
 - Module này không phân trang, danh sách trả về toàn bộ
+- `GET /api/v1/grades` hiện không còn trả về `List<ResGradeDTO>` trực tiếp, mà trả về object tổng hợp có:
+  - `totalActiveStudents`
+  - `grades`
 
 ## 3. Format response chung
 
@@ -32,7 +35,7 @@ Các giá trị đang dùng phổ biến:
 {
   "statusCode": 200,
   "error": null,
-  "message": "Mo ta API",
+  "message": "Mô tả API",
   "data": {}
 }
 ```
@@ -42,16 +45,45 @@ Các giá trị đang dùng phổ biến:
 ```json
 {
   "id": 1,
-  "name": "K12"
+  "name": "K12",
+  "studentsInPeriodCount": 25
 }
 ```
+
+Ý nghĩa:
+- `studentsInPeriodCount`: số học sinh có ít nhất 1 `Period` của grade đó còn hiệu lực ở ngày hiện tại
+
+### 3.3 Cấu trúc `ResGradeListDTO`
+
+```json
+{
+  "totalActiveStudents": 120,
+  "grades": [
+    {
+      "id": 1,
+      "name": "K10",
+      "studentsInPeriodCount": 35
+    },
+    {
+      "id": 2,
+      "name": "K11",
+      "studentsInPeriodCount": 28
+    }
+  ]
+}
+```
+
+Ý nghĩa:
+- `totalActiveStudents`: tổng số học sinh có `studentStatus = ACTIVE`
+- `grades`: danh sách grade kèm thống kê theo grade
 
 ## 4. Danh sách API
 
 ### 4.1 GET `/api/v1/grades`
 
 #### Mục đích
-Lấy toàn bộ danh sách `Grade`.
+
+Lấy toàn bộ danh sách `Grade`, đồng thời trả thêm thống kê tổng quan phục vụ dashboard / dropdown nâng cao.
 
 #### Input format
 
@@ -64,26 +96,44 @@ Không có request body.
   "statusCode": 200,
   "error": null,
   "message": "Lay danh sach grades",
-  "data": [
-    {
-      "id": 1,
-      "name": "K10"
-    },
-    {
-      "id": 2,
-      "name": "K11"
-    },
-    {
-      "id": 3,
-      "name": "K12"
-    }
-  ]
+  "data": {
+    "totalActiveStudents": 120,
+    "grades": [
+      {
+        "id": 1,
+        "name": "K10",
+        "studentsInPeriodCount": 35
+      },
+      {
+        "id": 2,
+        "name": "K11",
+        "studentsInPeriodCount": 28
+      },
+      {
+        "id": 3,
+        "name": "K12",
+        "studentsInPeriodCount": 40
+      }
+    ]
+  }
 }
 ```
 
+#### Rule nghiệp vụ của các field thống kê
+
+- `totalActiveStudents`
+  - được tính là số học sinh có `studentStatus = ACTIVE`
+
+- `studentsInPeriodCount`
+  - được tính theo từng grade
+  - chỉ đếm học sinh có ít nhất 1 `Period` của grade đó còn hiệu lực ở ngày hiện tại
+  - điều kiện period còn hiệu lực:
+    - `enrollDate <= today`
+    - `estimateExpireDate >= today`
+
 #### Mô tả luồng
 
-Nhận request -> truy vấn toàn bộ bảng `GRADE` -> map từng bản ghi sang `ResGradeDTO` -> trả kết quả
+Nhận request -> truy vấn toàn bộ bảng `GRADE` -> đếm tổng số học sinh `ACTIVE` -> với từng grade, đếm số học sinh đang có `Period` còn hiệu lực thuộc grade đó -> map từng bản ghi sang `ResGradeDTO` -> đóng gói vào `ResGradeListDTO` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -91,13 +141,17 @@ Nhận request -> truy vấn toàn bộ bảng `GRADE` -> map từng bản ghi s
 
 #### Ghi chú cho frontend
 
-- Đây là API phù hợp để load dropdown / checkbox chọn khối ở nhiều màn hình khác nhau
+- Đây vẫn là API phù hợp để load dropdown / checkbox chọn khối
+- Ngoài ra, frontend có thể dùng luôn:
+  - `totalActiveStudents` để hiển thị tổng số học sinh đang học
+  - `studentsInPeriodCount` để hiển thị nhanh quy mô học sinh đang có period ở từng grade
 
 ---
 
 ### 4.2 GET `/api/v1/grades/{id}`
 
 #### Mục đích
+
 Lấy chi tiết một `Grade` theo `id`.
 
 #### Input format
@@ -120,14 +174,15 @@ GET /api/v1/grades/1
   "message": "Lay chi tiet grade",
   "data": {
     "id": 1,
-    "name": "K12"
+    "name": "K12",
+    "studentsInPeriodCount": 40
   }
 }
 ```
 
 #### Mô tả luồng
 
-Nhận `gradeId` -> tìm grade trong DB theo id -> map sang `ResGradeDTO` -> trả kết quả
+Nhận `gradeId` -> tìm grade trong DB theo id -> tính thêm `studentsInPeriodCount` cho grade đó -> map sang `ResGradeDTO` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -139,6 +194,7 @@ Nhận `gradeId` -> tìm grade trong DB theo id -> map sang `ResGradeDTO` -> tr�
 ### 4.3 POST `/api/v1/grades`
 
 #### Mục đích
+
 Tạo mới một `Grade`.
 
 #### Input format
@@ -165,7 +221,8 @@ Request body:
   "message": "Tao grade",
   "data": {
     "id": 5,
-    "name": "DGNL"
+    "name": "DGNL",
+    "studentsInPeriodCount": 0
   }
 }
 ```
@@ -185,6 +242,7 @@ Tạo grade -> validate request body -> kiểm tra tên grade đã tồn tại c
 ### 4.4 PUT `/api/v1/grades/{id}`
 
 #### Mục đích
+
 Cập nhật tên `Grade`.
 
 #### Input format
@@ -214,14 +272,15 @@ Request body:
   "message": "Cap nhat grade",
   "data": {
     "id": 3,
-    "name": "K12"
+    "name": "K12",
+    "studentsInPeriodCount": 40
   }
 }
 ```
 
 #### Mô tả luồng
 
-Nhận `gradeId` -> tìm grade hiện tại -> validate tên mới -> nếu tên mới khác tên cũ thì kiểm tra trùng -> cập nhật `name` -> lưu DB -> trả kết quả
+Nhận `gradeId` -> tìm grade hiện tại -> validate tên mới -> nếu tên mới khác tên cũ thì kiểm tra trùng -> cập nhật `name` -> lưu DB -> tính lại `studentsInPeriodCount` -> trả kết quả
 
 #### Exception có thể trả về
 
@@ -236,6 +295,7 @@ Nhận `gradeId` -> tìm grade hiện tại -> validate tên mới -> nếu tên
 ### 4.5 DELETE `/api/v1/grades/{id}`
 
 #### Mục đích
+
 Xóa một `Grade`.
 
 #### Input format
@@ -273,7 +333,7 @@ Nhận `gradeId` -> tìm grade trong DB -> kiểm tra grade này có đang đư�
 ### 5.1 Dùng làm danh mục nền
 
 1. Gọi `GET /api/v1/grades`
-2. Lưu danh sách này vào state dùng chung nếu cần
+2. Lưu `data.grades` vào state dùng chung nếu cần
 3. Dùng cho:
    - form tạo học sinh
    - form tạo period setting
@@ -281,7 +341,13 @@ Nhận `gradeId` -> tìm grade trong DB -> kiểm tra grade này có đang đư�
    - form tạo timetable template
    - filter học liệu
 
-### 5.2 Màn hình CRUD grade
+### 5.2 Dùng thống kê nhanh ở màn hình quản lý
+
+1. Gọi `GET /api/v1/grades`
+2. Dùng `totalActiveStudents` để hiển thị tổng số học sinh đang học
+3. Với mỗi grade, dùng `studentsInPeriodCount` để hiển thị số học sinh đang trong period của grade đó
+
+### 5.3 Màn hình CRUD grade
 
 1. Danh sách:
    - gọi `GET /api/v1/grades`
@@ -297,7 +363,7 @@ Nhận `gradeId` -> tìm grade trong DB -> kiểm tra grade này có đang đư�
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/grades` | Lấy toàn bộ danh sách grade |
+| GET | `/api/v1/grades` | Lấy toàn bộ danh sách grade kèm thống kê |
 | GET | `/api/v1/grades/{id}` | Lấy chi tiết grade |
 | POST | `/api/v1/grades` | Tạo grade |
 | PUT | `/api/v1/grades/{id}` | Cập nhật grade |

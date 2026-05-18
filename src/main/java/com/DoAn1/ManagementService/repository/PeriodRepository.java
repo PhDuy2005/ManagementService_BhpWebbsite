@@ -1,6 +1,7 @@
 package com.DoAn1.ManagementService.repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,4 +22,13 @@ public interface PeriodRepository extends JpaRepository<Period, UUID>, JpaSpecif
 
     @Query("select coalesce(sum(p.debt), 0) from Period p where p.student.id = :studentId")
     BigDecimal sumDebtByStudentId(@Param("studentId") UUID studentId);
+
+    @Query("""
+            select count(distinct p.student.id)
+            from Period p
+            where p.grade.id = :gradeId
+              and p.enrollDate <= :today
+              and p.estimateExpireDate >= :today
+            """)
+    long countDistinctStudentsInActivePeriodByGradeId(@Param("gradeId") Long gradeId, @Param("today") LocalDate today);
 }

@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -8,19 +9,32 @@ import org.springframework.transaction.annotation.Transactional;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateGradeDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateGradeDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResGradeListDTO;
 import com.DoAn1.ManagementService.domain.table.Grade;
+import com.DoAn1.ManagementService.domain.table.enums.StudentStatus;
 import com.DoAn1.ManagementService.repository.GradeRepository;
+import com.DoAn1.ManagementService.repository.PeriodRepository;
+import com.DoAn1.ManagementService.repository.StudentRepository;
 import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class GradeService {
     private final GradeRepository gradeRepository;
+    private final StudentRepository studentRepository;
+    private final PeriodRepository periodRepository;
 
-    public GradeService(GradeRepository gradeRepository) {
+    public GradeService(GradeRepository gradeRepository, StudentRepository studentRepository,
+            PeriodRepository periodRepository) {
         this.gradeRepository = gradeRepository;
+        this.studentRepository = studentRepository;
+        this.periodRepository = periodRepository;
     }
 
     private ResGradeDTO convertToDTO(Grade grade) {
+        return convertToDTO(grade, LocalDate.now());
+    }
+
+    private ResGradeDTO convertToDTO(Grade grade, LocalDate today) {
         if (grade == null) {
             return null;
         }
@@ -28,6 +42,7 @@ public class GradeService {
         return ResGradeDTO.builder()
                 .id(grade.getId())
                 .name(grade.getName())
+                .studentsInPeriodCount(periodRepository.countDistinctStudentsInActivePeriodByGradeId(grade.getId(), today))
                 .build();
     }
 
@@ -45,10 +60,16 @@ public class GradeService {
     }
 
     @Transactional(readOnly = true)
-    public List<ResGradeDTO> fetchAllGrades() {
-        return gradeRepository.findAll().stream()
-                .map(this::convertToDTO)
+    public ResGradeListDTO fetchAllGrades() {
+        LocalDate today = LocalDate.now();
+        List<ResGradeDTO> grades = gradeRepository.findAll().stream()
+                .map(grade -> convertToDTO(grade, today))
                 .toList();
+
+        return ResGradeListDTO.builder()
+                .totalActiveStudents(studentRepository.countByStudentStatus(StudentStatus.ACTIVE))
+                .grades(grades)
+                .build();
     }
 
     @Transactional(readOnly = true)

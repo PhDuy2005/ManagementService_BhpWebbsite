@@ -18,4 +18,6 @@ public interface StudentRepository extends JpaRepository<Student, UUID>, JpaSpec
     boolean existsByStudentIdAndSchoolYear(String studentId, Integer schoolYear);
 
     List<Student> findAllByStudentStatus(StudentStatus studentStatus);
+
+    long countByStudentStatus(StudentStatus studentStatus);
 }
