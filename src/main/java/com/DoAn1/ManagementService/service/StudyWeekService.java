@@ -94,6 +94,15 @@ public class StudyWeekService {
         return new WeekRange(startDate, endDate);
     }
 
+    private Integer resolveCreateWeekNumber(Integer schoolYear, Integer requestedWeekNumber) {
+        if (requestedWeekNumber != null) {
+            return requestedWeekNumber;
+        }
+
+        Integer maxWeekNumber = studyWeekRepository.findMaxWeekNumberBySchoolYear(schoolYear);
+        return maxWeekNumber == null ? 1 : maxWeekNumber + 1;
+    }
+
     private WeekRange resolveWeekRange(Integer schoolYear, Integer weekNumber, LocalDate startDate, LocalDate endDate) {
         if (startDate == null && endDate == null) {
             return deriveDefaultWeekRange(schoolYear, weekNumber);
@@ -237,12 +246,13 @@ public class StudyWeekService {
 
     @Transactional
     public ResStudyWeekDTO createStudyWeek(ReqCreateStudyWeekDTO request) {
-        validateUniqueWeek(request.getWeekNumber(), request.getSchoolYear(), null);
-        WeekRange weekRange = resolveWeekRange(request.getSchoolYear(), request.getWeekNumber(),
+        Integer nextWeekNumber = resolveCreateWeekNumber(request.getSchoolYear(), request.getWeekNumber());
+        validateUniqueWeek(nextWeekNumber, request.getSchoolYear(), null);
+        WeekRange weekRange = resolveWeekRange(request.getSchoolYear(), nextWeekNumber,
                 request.getStartDate(), request.getEndDate());
 
         StudyWeek studyWeek = StudyWeek.builder()
-                .weekNumber(request.getWeekNumber())
+                .weekNumber(nextWeekNumber)
                 .schoolYear(request.getSchoolYear())
                 .startDate(weekRange.startDate())
                 .endDate(weekRange.endDate())

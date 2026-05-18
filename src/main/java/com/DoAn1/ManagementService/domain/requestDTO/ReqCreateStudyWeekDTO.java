@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class ReqCreateStudyWeekDTO {
-    @NotNull(message = "So thu tuan khong duoc de trong")
     @Min(value = 1, message = "So thu tuan phai lon hon 0")
     private Integer weekNumber;
 

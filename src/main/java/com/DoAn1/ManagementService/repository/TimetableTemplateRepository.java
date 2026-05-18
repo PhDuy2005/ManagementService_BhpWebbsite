@@ -13,4 +13,10 @@ import com.DoAn1.ManagementService.domain.table.TimetableTemplate;
 @Repository
 public interface TimetableTemplateRepository extends JpaRepository<TimetableTemplate, UUID>, JpaSpecificationExecutor<TimetableTemplate> {
     List<TimetableTemplate> findBySchoolYearAndActiveTrueAndApplyFromLessThanEqual(Integer schoolYear, LocalDate applyFrom);
+
+    java.util.Optional<TimetableTemplate> findFirstByGradeIdAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
+            Long gradeId, LocalDate applyFrom);
+
+    java.util.Optional<TimetableTemplate> findFirstByGradeNameIgnoreCaseAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
+            String gradeName, LocalDate applyFrom);
 }

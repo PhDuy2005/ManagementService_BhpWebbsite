@@ -126,6 +126,15 @@ public class SecurityUtil {
         return Optional.ofNullable(extractPrincipal(securityContext.getAuthentication()));
     }
 
+    public static Optional<Jwt> getCurrentUserJwt() {
+        SecurityContext securityContext = SecurityContextHolder.getContext();
+        Authentication authentication = securityContext.getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
+            return Optional.of(jwt);
+        }
+        return Optional.empty();
+    }
+
     private static String extractPrincipal(Authentication authentication) {
         if (authentication == null) {
             return null;
@@ -152,6 +161,40 @@ public class SecurityUtil {
 
     private static Stream<String> getAuthorities(Authentication authentication) {
         return authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<ResLoginDTO.GradeAccess> getCurrentUserGradeAccessesFromToken() {
+        return getCurrentUserJwt()
+                .map(jwt -> {
+                    Object rawGrades = jwt.getClaims().get("grades");
+                    if (!(rawGrades instanceof List<?> rawGradeList)) {
+                        return List.<ResLoginDTO.GradeAccess>of();
+                    }
+
+                    List<ResLoginDTO.GradeAccess> gradeAccesses = new ArrayList<>();
+                    for (Object rawGrade : rawGradeList) {
+                        if (!(rawGrade instanceof Map<?, ?> rawGradeMap)) {
+                            continue;
+                        }
+
+                        Object gradeIdValue = rawGradeMap.get("gradeId");
+                        Object gradeNameValue = rawGradeMap.get("gradeName");
+                        Object expiredDateValue = rawGradeMap.get("expiredDate");
+
+                        Long gradeId = gradeIdValue instanceof Number number ? number.longValue() : null;
+                        String gradeName = gradeNameValue instanceof String value ? value : null;
+                        LocalDate expiredDate = expiredDateValue instanceof String value ? LocalDate.parse(value) : null;
+
+                        if (gradeId == null || gradeName == null) {
+                            continue;
+                        }
+
+                        gradeAccesses.add(new ResLoginDTO.GradeAccess(gradeId, gradeName, expiredDate));
+                    }
+                    return gradeAccesses;
+                })
+                .orElse(List.of());
     }
 
     private SecretKey getSecretKey() {

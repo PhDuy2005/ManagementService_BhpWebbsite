@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -12,6 +13,8 @@ import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateTimetableTemplateD
 import com.DoAn1.ManagementService.domain.requestDTO.ReqTimetableTemplateItemDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateTimetableTemplateDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLoginDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResStudentTimetableTemplateDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResTimetableTemplateDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResTimetableTemplateItemDTO;
 import com.DoAn1.ManagementService.domain.table.Grade;
@@ -22,6 +25,7 @@ import com.DoAn1.ManagementService.repository.GradeRepository;
 import com.DoAn1.ManagementService.repository.LessonTypeRepository;
 import com.DoAn1.ManagementService.repository.PeriodRepository;
 import com.DoAn1.ManagementService.repository.TimetableTemplateRepository;
+import com.DoAn1.ManagementService.util.SecurityUtil;
 import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
@@ -129,6 +133,49 @@ public class TimetableTemplateService {
     public TimetableTemplate getTimetableTemplateEntity(UUID id) {
         return timetableTemplateRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Timetable template with id " + id + " does not exist"));
+    }
+
+    @Transactional(readOnly = true)
+    public ResTimetableTemplateDTO fetchCurrentTimetableTemplateByGradeId(Long gradeId) {
+        resolveGrade(gradeId);
+        TimetableTemplate template = timetableTemplateRepository
+                .findFirstByGradeIdAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
+                        gradeId, LocalDate.now())
+                .orElseThrow(() -> new IdInvalidException(
+                        "Khong tim thay timetable template hien hanh cho gradeId " + gradeId));
+        return convertToDTO(template);
+    }
+
+    @Transactional(readOnly = true)
+    public ResTimetableTemplateDTO fetchCurrentTimetableTemplateByGradeName(String gradeName) {
+        gradeRepository.findByName(gradeName)
+                .orElseThrow(() -> new IdInvalidException("Grade with name " + gradeName + " does not exist"));
+
+        TimetableTemplate template = timetableTemplateRepository
+                .findFirstByGradeNameIgnoreCaseAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
+                        gradeName, LocalDate.now())
+                .orElseThrow(() -> new IdInvalidException(
+                        "Khong tim thay timetable template hien hanh cho gradeName " + gradeName));
+        return convertToDTO(template);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResStudentTimetableTemplateDTO> fetchCurrentTimetableTemplatesForCurrentStudent() {
+        List<ResLoginDTO.GradeAccess> currentStudentGrades = SecurityUtil.getCurrentUserGradeAccessesFromToken();
+
+        return currentStudentGrades.stream()
+                .sorted(Comparator.comparing(ResLoginDTO.GradeAccess::getGradeId))
+                .map(gradeAccess -> ResStudentTimetableTemplateDTO.builder()
+                        .gradeId(gradeAccess.getGradeId())
+                        .gradeName(gradeAccess.getGradeName())
+                        .expiredDate(gradeAccess.getExpiredDate())
+                        .timetableTemplate(timetableTemplateRepository
+                                .findFirstByGradeIdAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
+                                        gradeAccess.getGradeId(), LocalDate.now())
+                                .map(this::convertToDTO)
+                                .orElse(null))
+                        .build())
+                .toList();
     }
 
     @Transactional
