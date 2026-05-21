@@ -264,6 +264,8 @@ public class PeriodService {
 
         Period savedPeriod = periodRepository.save(period);
         studentService.initializeFirstEnrollDateIfAbsent(savedPeriod.getStudent().getId(), savedPeriod.getEnrollDate());
+        studentService.updateSidCounterForStudentPeriodIfNeeded(savedPeriod.getStudent().getId(), savedPeriod.getGrade(),
+                savedPeriod.getSchoolYear());
         refreshStudentDebt(savedPeriod.getStudent().getId());
         return convertToDTO(savedPeriod);
     }
@@ -305,6 +307,8 @@ public class PeriodService {
         period.setUseStudyWeekStartDate(values.useStudyWeekStartDate());
 
         Period savedPeriod = periodRepository.save(period);
+        studentService.updateSidCounterForStudentPeriodIfNeeded(savedPeriod.getStudent().getId(), savedPeriod.getGrade(),
+                savedPeriod.getSchoolYear());
         refreshStudentDebt(savedPeriod.getStudent().getId());
         return convertToDTO(savedPeriod);
     }

@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -109,19 +110,59 @@ public class StudentService {
         return firstGradeName + "-" + schoolYear + "-SID";
     }
 
-    private void updateSidCounterIfNeeded(String studentId, Set<Grade> grades, Integer schoolYear) {
-        if (studentId == null || studentId.isBlank() || grades == null || grades.isEmpty() || schoolYear == null) {
+    private BigInteger parseSidValue(String sidValue) {
+        try {
+            return new BigInteger(sidValue);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("SID phai la chuoi so hop le");
+        }
+    }
+
+    private String buildSidCounterKey(Grade grade, Integer schoolYear) {
+        return grade.getName() + "-" + schoolYear + "-SID";
+    }
+
+    private void updateSidCounterIfNeeded(String studentId, Grade grade, Integer schoolYear) {
+        if (studentId == null || studentId.isBlank() || grade == null || schoolYear == null) {
             return;
         }
 
-        String key = buildSidCounterKey(grades, schoolYear);
+        BigInteger studentSidValue = parseSidValue(studentId);
+        String key = buildSidCounterKey(grade, schoolYear);
         ThamSo thamSo = thamSoRepository.findById(key)
                 .orElse(ThamSo.builder()
                         .configKey(key)
                         .configValue(studentId)
                         .build());
-        thamSo.setConfigValue(studentId);
-        thamSoRepository.save(thamSo);
+
+        if (thamSo.getConfigValue() == null || thamSo.getConfigValue().isBlank()) {
+            thamSo.setConfigValue(studentId);
+            thamSoRepository.save(thamSo);
+            return;
+        }
+
+        BigInteger currentSidValue = parseSidValue(thamSo.getConfigValue());
+        if (studentSidValue.compareTo(currentSidValue) > 0) {
+            thamSo.setConfigValue(studentId);
+            thamSoRepository.save(thamSo);
+        }
+    }
+
+    private void updateSidCountersIfNeeded(String studentId, Set<Grade> grades, Integer schoolYear) {
+        if (studentId == null || studentId.isBlank() || grades == null || grades.isEmpty() || schoolYear == null) {
+            return;
+        }
+
+        for (Grade grade : grades) {
+            updateSidCounterIfNeeded(studentId, grade, schoolYear);
+        }
+    }
+
+    @Transactional
+    public void updateSidCounterForStudentPeriodIfNeeded(UUID userUuid, Grade grade, Integer schoolYear) {
+        Student student = studentRepository.findById(userUuid)
+                .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
+        updateSidCounterIfNeeded(student.getStudentId(), grade, schoolYear);
     }
 
     @Transactional
@@ -222,7 +263,7 @@ public class StudentService {
                 .grades(resolveGrades(request.getGradeIds()))
                 .build();
         Student savedStudent = studentRepository.save(student);
-        updateSidCounterIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
+        updateSidCountersIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
         return convertToDTO(savedStudent);
     }
 
@@ -334,7 +375,7 @@ public class StudentService {
 
         userRepository.save(user);
         Student savedStudent = studentRepository.save(student);
-        updateSidCounterIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
+        updateSidCountersIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
         return convertToDTO(savedStudent);
     }
 }

@@ -110,6 +110,11 @@ Mỗi file guide module sẽ có các phần sau:
 - Controller liên quan:
   - `LearningFileController`
 
+### 19. ThamSo
+- File dự kiến: `API Guide 19 - ThamSo.md`
+- Controller liên quan:
+  - `ThamSoController`
+
 ## Thứ tự nên viết guide chi tiết
 
 Nếu viết theo luồng frontend, thứ tự hợp lý là:
