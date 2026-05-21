@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1/lessons")
+@RequestMapping("/api/management/v1/lessons")
 public class LessonController {
     private final LessonService lessonService;
 

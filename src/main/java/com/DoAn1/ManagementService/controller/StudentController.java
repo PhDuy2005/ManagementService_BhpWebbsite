@@ -26,7 +26,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("/api/management/v1")
 public class StudentController {
     private final StudentService studentService;
 

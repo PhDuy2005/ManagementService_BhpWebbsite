@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1/study-weeks")
+@RequestMapping("/api/management/v1/study-weeks")
 public class StudyWeekController {
     private final StudyWeekService studyWeekService;
 

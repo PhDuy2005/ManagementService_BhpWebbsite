@@ -32,7 +32,7 @@ Rule “được phép theo Period”:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/attendances`
+- Base path của module: `/api/management/v1/attendances`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện có:
   - CRUD attendance
@@ -128,7 +128,7 @@ Rule “được phép theo Period”:
 
 ## 6. Danh sách API
 
-### 6.1 GET `/api/v1/attendances`
+### 6.1 GET `/api/management/v1/attendances`
 
 #### Mục đích
 Lấy toàn bộ danh sách `Attendance`.
@@ -151,7 +151,7 @@ Nhận request -> truy vấn toàn bộ bảng `ATTENDANCE` -> map từng bản 
 
 ---
 
-### 6.2 GET `/api/v1/attendances/{id}`
+### 6.2 GET `/api/management/v1/attendances/{id}`
 
 #### Mục đích
 Lấy chi tiết một `Attendance` theo `UUID`.
@@ -176,7 +176,7 @@ Nhận `attendanceUuid` -> tìm attendance trong DB theo id -> map sang `ResAtte
 
 ---
 
-### 6.3 POST `/api/v1/attendances`
+### 6.3 POST `/api/management/v1/attendances`
 
 #### Mục đích
 Tạo mới một `Attendance` cho học sinh.
@@ -235,7 +235,7 @@ Tạo attendance -> validate request body -> tìm `Student` theo `userUuid` -> t
 
 ---
 
-### 6.4 PUT `/api/v1/attendances/{id}`
+### 6.4 PUT `/api/management/v1/attendances/{id}`
 
 #### Mục đích
 Cập nhật một `Attendance`.
@@ -287,7 +287,7 @@ Cập nhật attendance -> tìm attendance hiện tại theo id -> xác định 
 
 ---
 
-### 6.5 DELETE `/api/v1/attendances/{id}`
+### 6.5 DELETE `/api/management/v1/attendances/{id}`
 
 #### Mục đích
 Xóa một `Attendance`.
@@ -316,7 +316,7 @@ Nhận `attendanceUuid` -> tìm attendance trong DB theo id -> xóa attendance -
 
 ---
 
-### 6.6 GET `/api/v1/attendances/student/{userUuid}/weekly-summary`
+### 6.6 GET `/api/management/v1/attendances/student/{userUuid}/weekly-summary`
 
 #### Mục đích
 Thống kê đi học / nghỉ học của học sinh theo từng tuần.
@@ -333,13 +333,13 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026
+GET /api/management/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026
 ```
 
 Hoặc:
 
 ```http
-GET /api/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026&weekNumber=20
+GET /api/management/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026&weekNumber=20
 ```
 
 #### Output format
@@ -377,7 +377,7 @@ Backend ưu tiên:
 
 ---
 
-### 6.7 GET `/api/v1/attendances/weekly-summary/student?studentUuid=...&schoolYear=...`
+### 6.7 GET `/api/management/v1/attendances/weekly-summary/student?studentUuid=...&schoolYear=...`
 
 #### Mục đích
 Thống kê đi học / nghỉ học của một học sinh theo từng tuần bằng `request param`.
@@ -392,13 +392,13 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/weekly-summary/student?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026
+GET /api/management/v1/attendances/weekly-summary/student?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026
 ```
 
 Hoặc:
 
 ```http
-GET /api/v1/attendances/weekly-summary/student?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026&weekNumber=20
+GET /api/management/v1/attendances/weekly-summary/student?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026&weekNumber=20
 ```
 
 #### Output format
@@ -421,7 +421,7 @@ Thống kê tuần -> nhận `studentUuid` và `schoolYear` từ query params ->
 
 ---
 
-### 6.8 GET `/api/v1/attendances/student/{userUuid}/weekly-summary/range`
+### 6.8 GET `/api/management/v1/attendances/student/{userUuid}/weekly-summary/range`
 
 #### Mục đích
 Thống kê đi học / nghỉ học của học sinh theo khoảng tuần.
@@ -439,7 +439,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary/range?schoolYear=2026&fromWeekNumber=20&toWeekNumber=24
+GET /api/management/v1/attendances/student/019dbfff-d60d-7607-b06c-baea94cdf4c9/weekly-summary/range?schoolYear=2026&fromWeekNumber=20&toWeekNumber=24
 ```
 
 #### Output format
@@ -464,7 +464,7 @@ Thống kê week range -> tìm học sinh theo `userUuid` -> lấy attendance c�
 
 ---
 
-### 6.9 GET `/api/v1/attendances/weekly-summary/student/range?studentUuid=...&schoolYear=...&fromWeekNumber=...&toWeekNumber=...`
+### 6.9 GET `/api/management/v1/attendances/weekly-summary/student/range?studentUuid=...&schoolYear=...&fromWeekNumber=...&toWeekNumber=...`
 
 #### Mục đích
 Thống kê đi học / nghỉ học của một học sinh theo khoảng tuần bằng `request param`.
@@ -480,7 +480,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/weekly-summary/student/range?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026&fromWeekNumber=20&toWeekNumber=24
+GET /api/management/v1/attendances/weekly-summary/student/range?studentUuid=019dbfff-d60d-7607-b06c-baea94cdf4c9&schoolYear=2026&fromWeekNumber=20&toWeekNumber=24
 ```
 
 #### Output format
@@ -500,7 +500,7 @@ Thống kê week range -> nhận `studentUuid`, `schoolYear`, `fromWeekNumber`, 
 
 ---
 
-### 6.10 GET `/api/v1/attendances/weekly-summary`
+### 6.10 GET `/api/management/v1/attendances/weekly-summary`
 
 #### Mục đích
 Thống kê nghỉ học / đi học trong một tuần của toàn bộ học sinh.
@@ -515,13 +515,13 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/weekly-summary?schoolYear=2026&weekNumber=20
+GET /api/management/v1/attendances/weekly-summary?schoolYear=2026&weekNumber=20
 ```
 
 Hoặc:
 
 ```http
-GET /api/v1/attendances/weekly-summary?schoolYear=2026&weekNumber=20&gradeId=3
+GET /api/management/v1/attendances/weekly-summary?schoolYear=2026&weekNumber=20&gradeId=3
 ```
 
 #### Output format
@@ -574,7 +574,7 @@ Thống kê tuần cho toàn bộ học sinh -> tìm `StudyWeek` theo `{weekNumb
 
 ---
 
-### 6.11 GET `/api/v1/attendances/weekly-summary/absent`
+### 6.11 GET `/api/management/v1/attendances/weekly-summary/absent`
 
 #### Mục đích
 Chỉ lấy danh sách học sinh đang vắng ít nhất một `LessonType` trong tuần.
@@ -589,13 +589,13 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/weekly-summary/absent?schoolYear=2026&weekNumber=20
+GET /api/management/v1/attendances/weekly-summary/absent?schoolYear=2026&weekNumber=20
 ```
 
 Hoặc:
 
 ```http
-GET /api/v1/attendances/weekly-summary/absent?schoolYear=2026&weekNumber=20&gradeId=3
+GET /api/management/v1/attendances/weekly-summary/absent?schoolYear=2026&weekNumber=20&gradeId=3
 ```
 
 #### Output format
@@ -619,7 +619,7 @@ Thống kê vắng trong tuần -> build weekly summary cho toàn bộ học sin
 
 ---
 
-### 6.12 GET `/api/v1/attendances/weekly-lesson-summary`
+### 6.12 GET `/api/management/v1/attendances/weekly-lesson-summary`
 
 #### Mục đích
 Thống kê lesson trong tuần, nhóm theo `LessonType`.
@@ -634,13 +634,13 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/attendances/weekly-lesson-summary?schoolYear=2026&weekNumber=20
+GET /api/management/v1/attendances/weekly-lesson-summary?schoolYear=2026&weekNumber=20
 ```
 
 Hoặc:
 
 ```http
-GET /api/v1/attendances/weekly-lesson-summary?schoolYear=2026&weekNumber=20&gradeId=3
+GET /api/management/v1/attendances/weekly-lesson-summary?schoolYear=2026&weekNumber=20&gradeId=3
 ```
 
 #### Output format
@@ -737,12 +737,12 @@ thì vẫn hợp lệ.
 
 1. Chọn học sinh
 2. Chọn lesson
-3. Gửi `POST /api/v1/attendances`
+3. Gửi `POST /api/management/v1/attendances`
 4. Dùng field `previous_same_week_lesson_type_attendance` để cảnh báo người dùng nếu học sinh đã từng được điểm danh trước đó trong cùng `{studyWeek, lessonType}`
 
 ### 8.2 Xem thống kê tuần của một học sinh
 
-1. Ưu tiên gọi `GET /api/v1/attendances/weekly-summary/student?studentUuid=...&schoolYear=...`
+1. Ưu tiên gọi `GET /api/management/v1/attendances/weekly-summary/student?studentUuid=...&schoolYear=...`
 2. Hoặc truyền `weekNumber` nếu chỉ cần 1 tuần
 3. Hiển thị:
    - số loại nội dung bắt buộc
@@ -752,12 +752,12 @@ thì vẫn hợp lệ.
 
 ### 8.3 Xem thống kê theo khoảng tuần
 
-1. Ưu tiên gọi `GET /api/v1/attendances/weekly-summary/student/range?...`
+1. Ưu tiên gọi `GET /api/management/v1/attendances/weekly-summary/student/range?...`
 2. Dùng để render báo cáo theo chuỗi tuần
 
 ### 8.4 Xem thống kê tuần của toàn bộ học sinh
 
-1. Gọi `GET /api/v1/attendances/weekly-summary?schoolYear=...&weekNumber=...`
+1. Gọi `GET /api/management/v1/attendances/weekly-summary?schoolYear=...&weekNumber=...`
 2. Có thể truyền thêm `gradeId` nếu muốn lọc theo khối
 3. Hiển thị danh sách summary theo từng học sinh
 4. Nếu chỉ muốn xem các học sinh thực sự có nghĩa vụ học trong tuần, lọc:
@@ -765,13 +765,13 @@ thì vẫn hợp lệ.
 
 ### 8.5 Export danh sách học sinh vắng trong tuần
 
-1. Gọi `GET /api/v1/attendances/weekly-summary/absent?schoolYear=...&weekNumber=...`
+1. Gọi `GET /api/management/v1/attendances/weekly-summary/absent?schoolYear=...&weekNumber=...`
 2. Có thể truyền thêm `gradeId` nếu muốn export theo khối
 3. Dùng trực tiếp kết quả để export vì endpoint này đã lọc sẵn chỉ còn học sinh vắng
 
 ### 8.6 Xem tổng quan lesson trong tuần
 
-1. Gọi `GET /api/v1/attendances/weekly-lesson-summary?schoolYear=...&weekNumber=...`
+1. Gọi `GET /api/management/v1/attendances/weekly-lesson-summary?schoolYear=...&weekNumber=...`
 2. Có thể truyền thêm `gradeId` nếu muốn lọc theo khối
 3. Hiển thị theo nhóm `LessonType`
 4. Trong mỗi nhóm, hiển thị:
@@ -783,15 +783,15 @@ thì vẫn hợp lệ.
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/attendances` | Lấy danh sách attendance |
-| GET | `/api/v1/attendances/{id}` | Lấy chi tiết attendance |
-| POST | `/api/v1/attendances` | Tạo attendance |
-| PUT | `/api/v1/attendances/{id}` | Cập nhật attendance |
-| DELETE | `/api/v1/attendances/{id}` | Xóa attendance |
-| GET | `/api/v1/attendances/student/{userUuid}/weekly-summary` | Thống kê attendance theo tuần |
-| GET | `/api/v1/attendances/weekly-summary/student` | Thống kê attendance theo tuần của 1 học sinh bằng request param |
-| GET | `/api/v1/attendances/student/{userUuid}/weekly-summary/range` | Thống kê attendance theo khoảng tuần |
-| GET | `/api/v1/attendances/weekly-summary/student/range` | Thống kê attendance theo khoảng tuần của 1 học sinh bằng request param |
-| GET | `/api/v1/attendances/weekly-summary` | Thống kê attendance theo tuần của toàn bộ học sinh |
-| GET | `/api/v1/attendances/weekly-summary/absent` | Chỉ lấy danh sách học sinh vắng trong tuần |
-| GET | `/api/v1/attendances/weekly-lesson-summary` | Thống kê lesson trong tuần, nhóm theo lesson type |
+| GET | `/api/management/v1/attendances` | Lấy danh sách attendance |
+| GET | `/api/management/v1/attendances/{id}` | Lấy chi tiết attendance |
+| POST | `/api/management/v1/attendances` | Tạo attendance |
+| PUT | `/api/management/v1/attendances/{id}` | Cập nhật attendance |
+| DELETE | `/api/management/v1/attendances/{id}` | Xóa attendance |
+| GET | `/api/management/v1/attendances/student/{userUuid}/weekly-summary` | Thống kê attendance theo tuần |
+| GET | `/api/management/v1/attendances/weekly-summary/student` | Thống kê attendance theo tuần của 1 học sinh bằng request param |
+| GET | `/api/management/v1/attendances/student/{userUuid}/weekly-summary/range` | Thống kê attendance theo khoảng tuần |
+| GET | `/api/management/v1/attendances/weekly-summary/student/range` | Thống kê attendance theo khoảng tuần của 1 học sinh bằng request param |
+| GET | `/api/management/v1/attendances/weekly-summary` | Thống kê attendance theo tuần của toàn bộ học sinh |
+| GET | `/api/management/v1/attendances/weekly-summary/absent` | Chỉ lấy danh sách học sinh vắng trong tuần |
+| GET | `/api/management/v1/attendances/weekly-lesson-summary` | Thống kê lesson trong tuần, nhóm theo lesson type |

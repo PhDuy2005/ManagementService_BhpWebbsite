@@ -98,11 +98,11 @@ public class SecurityConfiguration {
 
         String[] whiteList = {
                 "/",
-                "/api/v1/auth/login",
-                "/api/v1/auth/refresh",
-                "/api/v1/auth/register",
+                "/api/management/v1/auth/login",
+                "/api/management/v1/auth/refresh",
+                "/api/management/v1/auth/register",
                 "/actuator/**",
-                "/api/v1/actuator/**",
+                "/api/management/v1/actuator/**",
                 "/v3/api-docs/**",
                 "/swagger-ui/**",
                 "/swagger-ui.html",

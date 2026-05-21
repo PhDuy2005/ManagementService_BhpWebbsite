@@ -31,7 +31,7 @@ Module này phục vụ ghi nhận:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/record-attendances`
+- Base path của module: `/api/management/v1/record-attendances`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện có:
   - CRUD record attendance
@@ -113,7 +113,7 @@ Module này phục vụ ghi nhận:
 
 ## 6. Danh sách API
 
-### 6.1 GET `/api/v1/record-attendances`
+### 6.1 GET `/api/management/v1/record-attendances`
 
 #### Mục đích
 Lấy toàn bộ danh sách `RecordAttendance`.
@@ -136,7 +136,7 @@ Nhận request -> truy vấn toàn bộ bảng `RECORD_ATTENDANCE` -> map từng
 
 ---
 
-### 6.2 GET `/api/v1/record-attendances/{id}`
+### 6.2 GET `/api/management/v1/record-attendances/{id}`
 
 #### Mục đích
 Lấy chi tiết một `RecordAttendance` theo `UUID`.
@@ -161,7 +161,7 @@ Nhận `recordAttendanceUuid` -> tìm record trong DB theo id -> map sang `ResRe
 
 ---
 
-### 6.3 POST `/api/v1/record-attendances`
+### 6.3 POST `/api/management/v1/record-attendances`
 
 #### Mục đích
 Tạo mới một `RecordAttendance`.
@@ -230,7 +230,7 @@ Tạo record attendance -> validate request body -> tìm user theo `userUuid` ->
 
 ---
 
-### 6.4 PUT `/api/v1/record-attendances/{id}`
+### 6.4 PUT `/api/management/v1/record-attendances/{id}`
 
 #### Mục đích
 Cập nhật một `RecordAttendance`.
@@ -288,7 +288,7 @@ Cập nhật record attendance -> tìm record hiện tại theo id -> xác đị
 
 ---
 
-### 6.5 DELETE `/api/v1/record-attendances/{id}`
+### 6.5 DELETE `/api/management/v1/record-attendances/{id}`
 
 #### Mục đích
 Xóa một `RecordAttendance`.
@@ -317,7 +317,7 @@ Nhận `recordAttendanceUuid` -> tìm record trong DB theo id -> xóa record -> 
 
 ---
 
-### 6.6 GET `/api/v1/record-attendances/user/{userUuid}/weekly-summary`
+### 6.6 GET `/api/management/v1/record-attendances/user/{userUuid}/weekly-summary`
 
 #### Mục đích
 Thống kê record attendance theo tuần cho một user không phải student.
@@ -334,7 +334,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/record-attendances/user/019ee000-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026&weekNumber=20
+GET /api/management/v1/record-attendances/user/019ee000-d60d-7607-b06c-baea94cdf4c9/weekly-summary?schoolYear=2026&weekNumber=20
 ```
 
 #### Output format
@@ -364,7 +364,7 @@ Thống kê tuần theo user -> tìm user theo `userUuid` -> kiểm tra user kh�
 
 ---
 
-### 6.7 GET `/api/v1/record-attendances/weekly-summary`
+### 6.7 GET `/api/management/v1/record-attendances/weekly-summary`
 
 #### Mục đích
 Thống kê record attendance theo tuần cho toàn bộ user không phải student.
@@ -378,7 +378,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/v1/record-attendances/weekly-summary?schoolYear=2026&weekNumber=20
+GET /api/management/v1/record-attendances/weekly-summary?schoolYear=2026&weekNumber=20
 ```
 
 #### Output format
@@ -431,11 +431,11 @@ Ví dụ:
    - thời điểm chấm công
    - `lessonTime`
    - `overtime`
-4. Gửi `POST /api/v1/record-attendances`
+4. Gửi `POST /api/management/v1/record-attendances`
 
 ### 8.2 Xem thống kê tuần của một user
 
-1. Gọi `GET /api/v1/record-attendances/user/{userUuid}/weekly-summary?...`
+1. Gọi `GET /api/management/v1/record-attendances/user/{userUuid}/weekly-summary?...`
 2. Hiển thị:
    - tổng số record
    - tổng phút công
@@ -444,7 +444,7 @@ Ví dụ:
 
 ### 8.3 Xem thống kê tuần của toàn bộ non-student user
 
-1. Gọi `GET /api/v1/record-attendances/weekly-summary?...`
+1. Gọi `GET /api/management/v1/record-attendances/weekly-summary?...`
 2. Hiển thị danh sách summary cho từng user
 3. Có thể lọc thêm ở frontend theo:
    - role
@@ -454,10 +454,10 @@ Ví dụ:
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/record-attendances` | Lấy danh sách record attendance |
-| GET | `/api/v1/record-attendances/{id}` | Lấy chi tiết record attendance |
-| POST | `/api/v1/record-attendances` | Tạo record attendance |
-| PUT | `/api/v1/record-attendances/{id}` | Cập nhật record attendance |
-| DELETE | `/api/v1/record-attendances/{id}` | Xóa record attendance |
-| GET | `/api/v1/record-attendances/user/{userUuid}/weekly-summary` | Thống kê tuần cho một user |
-| GET | `/api/v1/record-attendances/weekly-summary` | Thống kê tuần cho toàn bộ non-student user |
+| GET | `/api/management/v1/record-attendances` | Lấy danh sách record attendance |
+| GET | `/api/management/v1/record-attendances/{id}` | Lấy chi tiết record attendance |
+| POST | `/api/management/v1/record-attendances` | Tạo record attendance |
+| PUT | `/api/management/v1/record-attendances/{id}` | Cập nhật record attendance |
+| DELETE | `/api/management/v1/record-attendances/{id}` | Xóa record attendance |
+| GET | `/api/management/v1/record-attendances/user/{userUuid}/weekly-summary` | Thống kê tuần cho một user |
+| GET | `/api/management/v1/record-attendances/weekly-summary` | Thống kê tuần cho toàn bộ non-student user |

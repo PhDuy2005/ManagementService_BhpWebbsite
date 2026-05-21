@@ -37,7 +37,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/periods`
+- Base path của module: `/api/management/v1/periods`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang
 - `Period` có liên quan trực tiếp tới:
@@ -117,7 +117,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/v1/periods`
+### 5.1 GET `/api/management/v1/periods`
 
 #### Mục đích
 Lấy toàn bộ danh sách `Period`.
@@ -158,7 +158,7 @@ Nhận request -> truy vấn toàn bộ bảng `PERIOD` -> map từng bản ghi 
 
 ---
 
-### 5.2 GET `/api/v1/periods/{id}`
+### 5.2 GET `/api/management/v1/periods/{id}`
 
 #### Mục đích
 Lấy chi tiết một `Period` theo `UUID`.
@@ -183,7 +183,7 @@ Nhận `periodUuid` -> tìm `Period` trong DB theo id -> map sang `ResPeriodDTO`
 
 ---
 
-### 5.3 POST `/api/v1/periods`
+### 5.3 POST `/api/management/v1/periods`
 
 #### Mục đích
 Tạo mới một `Period` cho học sinh.
@@ -299,7 +299,7 @@ Tạo period -> validate request body -> tìm `Student` theo `userUuid` -> nếu
 
 ---
 
-### 5.4 PUT `/api/v1/periods/{id}`
+### 5.4 PUT `/api/management/v1/periods/{id}`
 
 #### Mục đích
 Cập nhật một `Period`.
@@ -374,7 +374,7 @@ Cập nhật period -> tìm period hiện tại theo id -> resolve lại toàn b
 
 ---
 
-### 5.5 DELETE `/api/v1/periods/{id}`
+### 5.5 DELETE `/api/management/v1/periods/{id}`
 
 #### Mục đích
 Xóa một `Period`.
@@ -451,7 +451,7 @@ Ví dụ:
    - `note`
    - `periodStartWeek` nếu muốn chỉ định tay
    - `useStudyWeekStartDate`
-5. Gọi `POST /api/v1/periods`
+5. Gọi `POST /api/management/v1/periods`
 
 ### 8.2 Tạo period nhập tay
 
@@ -463,11 +463,11 @@ Ví dụ:
    - `schoolYear`
    - `tuition`
 4. Nhập các field còn lại
-5. Gọi `POST /api/v1/periods`
+5. Gọi `POST /api/management/v1/periods`
 
 ### 8.3 Màn hình chi tiết period
 
-1. Gọi `GET /api/v1/periods/{id}`
+1. Gọi `GET /api/management/v1/periods/{id}`
 2. Dùng các object lồng:
    - `period_setting`
    - `timetable_template`
@@ -477,8 +477,8 @@ Ví dụ:
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/periods` | Lấy danh sách period |
-| GET | `/api/v1/periods/{id}` | Lấy chi tiết period |
-| POST | `/api/v1/periods` | Tạo period |
-| PUT | `/api/v1/periods/{id}` | Cập nhật period |
-| DELETE | `/api/v1/periods/{id}` | Xóa period |
+| GET | `/api/management/v1/periods` | Lấy danh sách period |
+| GET | `/api/management/v1/periods/{id}` | Lấy chi tiết period |
+| POST | `/api/management/v1/periods` | Tạo period |
+| PUT | `/api/management/v1/periods/{id}` | Cập nhật period |
+| DELETE | `/api/management/v1/periods/{id}` | Xóa period |

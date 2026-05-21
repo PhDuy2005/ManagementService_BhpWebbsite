@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1/learning-files")
+@RequestMapping("/api/management/v1/learning-files")
 public class LearningFileController {
     private final LearningFileService learningFileService;
 

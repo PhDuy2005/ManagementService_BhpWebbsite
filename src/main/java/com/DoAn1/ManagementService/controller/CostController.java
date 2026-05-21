@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1/costs")
+@RequestMapping("/api/management/v1/costs")
 public class CostController {
     private final CostService costService;
 

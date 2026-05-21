@@ -21,7 +21,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/penalties`
+- Base path của module: `/api/management/v1/penalties`
 - Response thành công được bọc theo `RestResponse`
 - Module này trả danh sách toàn bộ, chưa có phân trang
 - `PenaltyTag` là domain riêng, không dùng chung với `CostTag`
@@ -77,7 +77,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/v1/penalties`
+### 5.1 GET `/api/management/v1/penalties`
 
 #### Mục đích
 Lấy toàn bộ danh sách `Penalty`.
@@ -100,7 +100,7 @@ Nhận request -> truy vấn toàn bộ bảng `PENALTY` -> resolve lesson, user
 
 ---
 
-### 5.2 GET `/api/v1/penalties/{id}`
+### 5.2 GET `/api/management/v1/penalties/{id}`
 
 #### Mục đích
 Lấy chi tiết một `Penalty`.
@@ -125,7 +125,7 @@ Nhận `penaltyUuid` -> tìm penalty theo id -> map sang `ResPenaltyDTO` -> tr�
 
 ---
 
-### 5.3 POST `/api/v1/penalties`
+### 5.3 POST `/api/management/v1/penalties`
 
 #### Mục đích
 Tạo mới một `Penalty`.
@@ -181,7 +181,7 @@ Tạo penalty -> validate request body -> resolve lesson -> resolve user -> ki�
 
 ---
 
-### 5.4 PUT `/api/v1/penalties/{id}`
+### 5.4 PUT `/api/management/v1/penalties/{id}`
 
 #### Mục đích
 Cập nhật một `Penalty`.
@@ -234,7 +234,7 @@ Cập nhật penalty -> tìm penalty hiện tại theo id -> cập nhật lesson
 
 ---
 
-### 5.5 DELETE `/api/v1/penalties/{id}`
+### 5.5 DELETE `/api/management/v1/penalties/{id}`
 
 #### Mục đích
 Xóa một `Penalty`.
@@ -265,14 +265,14 @@ Nhận `penaltyUuid` -> tìm penalty theo id -> xóa khỏi DB -> trả `204 No 
   - `User`
   - `PenaltyTag`
 - Nếu frontend cần màn hình chọn tag, cần gọi module:
-  - `/api/v1/penalty-tags`
+  - `/api/management/v1/penalty-tags`
 
 ## 7. Danh sách endpoint tóm tắt
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/penalties` | Lấy danh sách penalty |
-| GET | `/api/v1/penalties/{id}` | Lấy chi tiết penalty |
-| POST | `/api/v1/penalties` | Tạo penalty |
-| PUT | `/api/v1/penalties/{id}` | Cập nhật penalty |
-| DELETE | `/api/v1/penalties/{id}` | Xóa penalty |
+| GET | `/api/management/v1/penalties` | Lấy danh sách penalty |
+| GET | `/api/management/v1/penalties/{id}` | Lấy chi tiết penalty |
+| POST | `/api/management/v1/penalties` | Tạo penalty |
+| PUT | `/api/management/v1/penalties/{id}` | Cập nhật penalty |
+| DELETE | `/api/management/v1/penalties/{id}` | Xóa penalty |

@@ -13,7 +13,7 @@ Module `User` phục vụ quản lý tài khoản người dùng ở mức chung
 
 ## 2. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/users`
+- Base path của module: `/api/management/v1/users`
 - Response thành công được bọc theo `RestResponse`
 - Danh sách user trả theo format phân trang `ResultPaginationDTO`
 - `password` chỉ dùng ở request create/update, không trả về ở response
@@ -63,7 +63,7 @@ Module `User` phục vụ quản lý tài khoản người dùng ở mức chung
 
 ## 4. Danh sách API
 
-### 4.1 GET `/api/v1/users`
+### 4.1 GET `/api/management/v1/users`
 
 #### Mục đích
 Lấy danh sách user có phân trang.
@@ -78,7 +78,7 @@ Query params hỗ trợ bởi `Pageable`:
 Ví dụ:
 
 ```http
-GET /api/v1/users?page=0&size=10&sort=createdAt,desc
+GET /api/management/v1/users?page=0&size=10&sort=createdAt,desc
 ```
 
 #### Output format
@@ -133,7 +133,7 @@ Nhận query phân trang -> truy vấn bảng `USER` bằng `Pageable` -> map t�
 
 ---
 
-### 4.2 GET `/api/v1/users/{id}`
+### 4.2 GET `/api/management/v1/users/{id}`
 
 #### Mục đích
 Lấy chi tiết một user theo `UUID`.
@@ -141,13 +141,13 @@ Lấy chi tiết một user theo `UUID`.
 #### Đường dẫn
 
 ```http
-GET /api/v1/users/{id}
+GET /api/management/v1/users/{id}
 ```
 
 Ví dụ:
 
 ```http
-GET /api/v1/users/019dbfff-d60d-7607-b06c-baea94cdf4c9
+GET /api/management/v1/users/019dbfff-d60d-7607-b06c-baea94cdf4c9
 ```
 
 #### Input format
@@ -211,7 +211,7 @@ Nhận `userUuid` -> tìm user trong DB theo id -> map sang `ResUserDTO` -> tr�
 
 ---
 
-### 4.3 POST `/api/v1/users`
+### 4.3 POST `/api/management/v1/users`
 
 #### Mục đích
 Tạo mới một user.
@@ -292,7 +292,7 @@ Tạo user -> validate request body -> kiểm tra email đã tồn tại chưa -
 
 ---
 
-### 4.4 PUT `/api/v1/users/{id}`
+### 4.4 PUT `/api/management/v1/users/{id}`
 
 #### Mục đích
 Cập nhật thông tin user.
@@ -371,7 +371,7 @@ Cập nhật user -> nhận `id` từ path variable -> tìm user hiện tại tr
 
 ---
 
-### 4.5 DELETE `/api/v1/users/{id}`
+### 4.5 DELETE `/api/management/v1/users/{id}`
 
 #### Mục đích
 Xóa user theo `UUID`.
@@ -402,7 +402,7 @@ Nhận `userUuid` -> kiểm tra user có tồn tại không -> xóa user khỏi 
 
 ### 5.1 Màn hình danh sách user
 
-1. Gọi `GET /api/v1/users`
+1. Gọi `GET /api/management/v1/users`
 2. Đọc:
    - `data.meta`
    - `data.result`
@@ -411,13 +411,13 @@ Nhận `userUuid` -> kiểm tra user có tồn tại không -> xóa user khỏi 
 ### 5.2 Màn hình tạo user
 
 1. Gọi API lấy danh sách role nếu frontend có màn chọn role
-2. Gửi `POST /api/v1/users`
+2. Gửi `POST /api/management/v1/users`
 3. Nếu thành công, quay về danh sách hoặc mở màn chi tiết
 
 ### 5.3 Màn hình cập nhật user
 
-1. Gọi `GET /api/v1/users/{id}` để lấy dữ liệu ban đầu
-2. Gửi `PUT /api/v1/users/{id}`
+1. Gọi `GET /api/management/v1/users/{id}` để lấy dữ liệu ban đầu
+2. Gửi `PUT /api/management/v1/users/{id}`
 3. Nếu có lỗi trùng email hoặc sai role, hiển thị message lỗi từ backend
 
 ## 6. Ghi chú nghiệp vụ
@@ -430,8 +430,8 @@ Nhận `userUuid` -> kiểm tra user có tồn tại không -> xóa user khỏi 
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/users` | Lấy danh sách user |
-| GET | `/api/v1/users/{id}` | Lấy chi tiết user |
-| POST | `/api/v1/users` | Tạo user |
-| PUT | `/api/v1/users/{id}` | Cập nhật user |
-| DELETE | `/api/v1/users/{id}` | Xóa user |
+| GET | `/api/management/v1/users` | Lấy danh sách user |
+| GET | `/api/management/v1/users/{id}` | Lấy chi tiết user |
+| POST | `/api/management/v1/users` | Tạo user |
+| PUT | `/api/management/v1/users/{id}` | Cập nhật user |
+| DELETE | `/api/management/v1/users/{id}` | Xóa user |

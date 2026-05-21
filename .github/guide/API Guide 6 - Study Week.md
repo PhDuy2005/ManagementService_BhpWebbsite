@@ -24,7 +24,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/v1/study-weeks`
+- Base path của module: `/api/management/v1/study-weeks`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang
 - Có liên quan trực tiếp tới:
@@ -62,7 +62,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/v1/study-weeks`
+### 5.1 GET `/api/management/v1/study-weeks`
 
 #### Mục đích
 Lấy toàn bộ danh sách `StudyWeek`.
@@ -85,7 +85,7 @@ Nhận request -> truy vấn toàn bộ bảng `STUDY_WEEK` -> map sang `ResStud
 
 ---
 
-### 5.2 GET `/api/v1/study-weeks/{id}`
+### 5.2 GET `/api/management/v1/study-weeks/{id}`
 
 #### Mục đích
 Lấy chi tiết một `StudyWeek` theo `UUID`.
@@ -110,7 +110,7 @@ Nhận `weekUuid` -> tìm study week trong DB theo id -> map sang `ResStudyWeekD
 
 ---
 
-### 5.3 POST `/api/v1/study-weeks`
+### 5.3 POST `/api/management/v1/study-weeks`
 
 #### Mục đích
 Tạo mới một `StudyWeek`.
@@ -198,7 +198,7 @@ Sau khi lưu `StudyWeek`, backend sẽ:
 
 ---
 
-### 5.4 PUT `/api/v1/study-weeks/{id}`
+### 5.4 PUT `/api/management/v1/study-weeks/{id}`
 
 #### Mục đích
 Cập nhật một `StudyWeek`.
@@ -249,7 +249,7 @@ Cập nhật study week -> tìm study week hiện tại theo id -> xác định 
 
 ---
 
-### 5.5 DELETE `/api/v1/study-weeks/{id}`
+### 5.5 DELETE `/api/management/v1/study-weeks/{id}`
 
 #### Mục đích
 Xóa một `StudyWeek`.
@@ -311,7 +311,7 @@ Backend giữ nguyên hai ngày này, chỉ kiểm tra:
 1. Chỉ cần nhập:
    - `weekNumber`
    - `schoolYear`
-2. Gửi `POST /api/v1/study-weeks`
+2. Gửi `POST /api/management/v1/study-weeks`
 3. Backend tự tính ngày và tự sinh `Lesson`
 
 ### 7.2 Tạo tuần học theo mốc ngày
@@ -322,17 +322,17 @@ Backend giữ nguyên hai ngày này, chỉ kiểm tra:
 
 ### 7.3 Cập nhật tuần học
 
-1. Gọi `GET /api/v1/study-weeks/{id}`
+1. Gọi `GET /api/management/v1/study-weeks/{id}`
 2. Cho người dùng sửa thông tin tuần
-3. Gọi `PUT /api/v1/study-weeks/{id}`
+3. Gọi `PUT /api/management/v1/study-weeks/{id}`
 4. Sau khi update, frontend nên hiểu lesson của tuần đó đã được regen lại
 
 ## 8. Danh sách endpoint tóm tắt
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/v1/study-weeks` | Lấy danh sách study week |
-| GET | `/api/v1/study-weeks/{id}` | Lấy chi tiết study week |
-| POST | `/api/v1/study-weeks` | Tạo study week |
-| PUT | `/api/v1/study-weeks/{id}` | Cập nhật study week |
-| DELETE | `/api/v1/study-weeks/{id}` | Xóa study week |
+| GET | `/api/management/v1/study-weeks` | Lấy danh sách study week |
+| GET | `/api/management/v1/study-weeks/{id}` | Lấy chi tiết study week |
+| POST | `/api/management/v1/study-weeks` | Tạo study week |
+| PUT | `/api/management/v1/study-weeks/{id}` | Cập nhật study week |
+| DELETE | `/api/management/v1/study-weeks/{id}` | Xóa study week |
