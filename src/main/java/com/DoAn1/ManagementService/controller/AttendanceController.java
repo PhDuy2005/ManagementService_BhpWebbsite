@@ -3,6 +3,8 @@ package com.DoAn1.ManagementService.controller;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,6 +30,7 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/v1/attendances")
 public class AttendanceController {
+    private static final Logger log = LoggerFactory.getLogger(AttendanceController.class);
     private final AttendanceService attendanceService;
 
     public AttendanceController(AttendanceService attendanceService) {
@@ -37,18 +40,22 @@ public class AttendanceController {
     @GetMapping
     @ApiMessage("Lay danh sach attendance")
     public ResponseEntity<List<ResAttendanceDTO>> getAllAttendances() {
+        log.info(">>> AttendanceController.getAllAttendances called");
         return ResponseEntity.ok(attendanceService.fetchAllAttendances());
     }
 
     @GetMapping("/{id}")
     @ApiMessage("Lay chi tiet attendance")
     public ResponseEntity<ResAttendanceDTO> getAttendanceById(@PathVariable("id") UUID id) {
+        log.info(">>> AttendanceController.getAttendanceById called: id={}", id);
         return ResponseEntity.ok(attendanceService.fetchAttendanceById(id));
     }
 
     @PostMapping
     @ApiMessage("Tao attendance")
     public ResponseEntity<ResAttendanceDTO> createAttendance(@Valid @RequestBody ReqCreateAttendanceDTO request) {
+        log.info(">>> AttendanceController.createAttendance called: userUuid={}, lessonUuid={}", request.getUserUuid(),
+                request.getLessonUuid());
         return ResponseEntity.status(HttpStatus.CREATED).body(attendanceService.createAttendance(request));
     }
 
@@ -56,12 +63,14 @@ public class AttendanceController {
     @ApiMessage("Cap nhat attendance")
     public ResponseEntity<ResAttendanceDTO> updateAttendance(@PathVariable("id") UUID id,
             @Valid @RequestBody ReqUpdateAttendanceDTO request) {
+        log.info(">>> AttendanceController.updateAttendance called: id={}", id);
         return ResponseEntity.ok(attendanceService.updateAttendance(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ApiMessage("Xoa attendance")
     public ResponseEntity<Void> deleteAttendance(@PathVariable("id") UUID id) {
+        log.info(">>> AttendanceController.deleteAttendance called: id={}", id);
         attendanceService.deleteAttendance(id);
         return ResponseEntity.noContent().build();
     }
@@ -72,6 +81,8 @@ public class AttendanceController {
             @PathVariable("userUuid") UUID userUuid,
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam(value = "weekNumber", required = false) Integer weekNumber) {
+        log.info(">>> AttendanceController.getWeeklyAttendanceSummary called: userUuid={}, schoolYear={}, weekNumber={}",
+                userUuid, schoolYear, weekNumber);
         return ResponseEntity.ok(attendanceService.fetchWeeklyAttendanceSummary(userUuid, schoolYear, weekNumber));
     }
 
@@ -81,6 +92,8 @@ public class AttendanceController {
             @RequestParam("studentUuid") UUID studentUuid,
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam(value = "weekNumber", required = false) Integer weekNumber) {
+        log.info(">>> AttendanceController.getWeeklyAttendanceSummaryByStudentUuid called: studentUuid={}, schoolYear={}, weekNumber={}",
+                studentUuid, schoolYear, weekNumber);
         return ResponseEntity.ok(attendanceService.fetchWeeklyAttendanceSummary(studentUuid, schoolYear, weekNumber));
     }
 
@@ -91,6 +104,8 @@ public class AttendanceController {
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("fromWeekNumber") Integer fromWeekNumber,
             @RequestParam("toWeekNumber") Integer toWeekNumber) {
+        log.info(">>> AttendanceController.getWeeklyAttendanceSummaryByRange called: userUuid={}, schoolYear={}, fromWeekNumber={}, toWeekNumber={}",
+                userUuid, schoolYear, fromWeekNumber, toWeekNumber);
         return ResponseEntity.ok(
                 attendanceService.fetchWeeklyAttendanceSummaryByRange(userUuid, schoolYear, fromWeekNumber,
                         toWeekNumber));
@@ -104,6 +119,8 @@ public class AttendanceController {
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("fromWeekNumber") Integer fromWeekNumber,
             @RequestParam("toWeekNumber") Integer toWeekNumber) {
+        log.info(">>> AttendanceController.getWeeklyAttendanceSummaryByRangeAndStudentUuid called: studentUuid={}, schoolYear={}, fromWeekNumber={}, toWeekNumber={}",
+                studentUuid, schoolYear, fromWeekNumber, toWeekNumber);
         return ResponseEntity.ok(
                 attendanceService.fetchWeeklyAttendanceSummaryByRange(studentUuid, schoolYear, fromWeekNumber,
                         toWeekNumber));
@@ -115,6 +132,8 @@ public class AttendanceController {
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("weekNumber") Integer weekNumber,
             @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        log.info(">>> AttendanceController.getWeeklySummaryForAllStudents called: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         return ResponseEntity.ok(attendanceService.fetchWeeklySummaryForAllStudents(schoolYear, weekNumber, gradeId));
     }
 
@@ -124,6 +143,8 @@ public class AttendanceController {
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("weekNumber") Integer weekNumber,
             @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        log.info(">>> AttendanceController.getWeeklyAbsentOnlySummaryForAllStudents called: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         return ResponseEntity
                 .ok(attendanceService.fetchWeeklyAbsentOnlySummaryForAllStudents(schoolYear, weekNumber, gradeId));
     }
@@ -134,6 +155,8 @@ public class AttendanceController {
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("weekNumber") Integer weekNumber,
             @RequestParam(value = "gradeId", required = false) Long gradeId) {
+        log.info(">>> AttendanceController.getWeeklyLessonGroupedSummary called: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         return ResponseEntity.ok(attendanceService.fetchWeeklyLessonGroupedSummary(schoolYear, weekNumber, gradeId));
     }
 }

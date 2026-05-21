@@ -6,6 +6,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 @Service
 public class PenaltyService {
     private static final String STUDENT_ROLE_NAME = "STUDENT";
+    private static final Logger log = LoggerFactory.getLogger(PenaltyService.class);
 
     private final PenaltyRepository penaltyRepository;
     private final LessonRepository lessonRepository;
@@ -41,30 +44,38 @@ public class PenaltyService {
     }
 
     private Lesson resolveLesson(UUID lessonUuid) {
+        log.debug(">>> Resolving lesson for penalty: lessonUuid={}", lessonUuid);
         return lessonRepository.findById(lessonUuid)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + lessonUuid + " does not exist"));
     }
 
     private User resolveUser(UUID userUuid) {
+        log.debug(">>> Resolving user for penalty: userUuid={}", userUuid);
         return userRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("User with user_uuid " + userUuid + " does not exist"));
     }
 
     private void validateNonStudentUser(User user) {
         if (user.getRole() == null) {
+            log.warn(">>> Penalty validation failed because user has no role: userUuid={}", user.getId());
             throw new IllegalArgumentException("User chua co role, khong the ghi penalty");
         }
         if (STUDENT_ROLE_NAME.equalsIgnoreCase(user.getRole().getName())) {
+            log.warn(">>> Penalty validation failed because user is student: userUuid={}", user.getId());
             throw new IllegalArgumentException("Penalty nay khong ap dung cho student");
         }
     }
 
     private Set<PenaltyTag> resolveTags(Set<Long> tagIds) {
         if (tagIds == null || tagIds.isEmpty()) {
+            log.debug(">>> No penalty tags provided");
             return new HashSet<>();
         }
+        log.debug(">>> Resolving penalty tags: tagCount={}", tagIds.size());
         List<PenaltyTag> tags = penaltyTagRepository.findAllById(tagIds);
         if (tags.size() != tagIds.size()) {
+            log.warn(">>> Penalty tag resolution failed because one or more tags do not exist: requestedTagIds={}",
+                    tagIds);
             throw new IdInvalidException("Mot hoac nhieu penalty tag khong ton tai");
         }
         return new HashSet<>(tags);
@@ -110,6 +121,7 @@ public class PenaltyService {
 
     @Transactional
     public ResPenaltyDTO createPenalty(ReqCreatePenaltyDTO request) {
+        log.info(">>> Creating penalty: lessonUuid={}, userUuid={}", request.getLessonUuid(), request.getUserUuid());
         Lesson lesson = resolveLesson(request.getLessonUuid());
         User user = resolveUser(request.getUserUuid());
         validateNonStudentUser(user);
@@ -120,11 +132,15 @@ public class PenaltyService {
                 .content(request.getContent())
                 .tags(resolveTags(request.getTagIds()))
                 .build();
-        return convertToDTO(penaltyRepository.save(penalty));
+        Penalty savedPenalty = penaltyRepository.save(penalty);
+        log.info(">>> Penalty created successfully: id={}, userUuid={}, lessonUuid={}", savedPenalty.getId(),
+                savedPenalty.getUser().getId(), savedPenalty.getLesson().getId());
+        return convertToDTO(savedPenalty);
     }
 
     @Transactional(readOnly = true)
     public List<ResPenaltyDTO> fetchAllPenalties() {
+        log.debug(">>> Fetching all penalties");
         return penaltyRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -132,6 +148,7 @@ public class PenaltyService {
 
     @Transactional(readOnly = true)
     public ResPenaltyDTO fetchPenaltyById(UUID id) {
+        log.debug(">>> Fetching penalty by id: id={}", id);
         Penalty penalty = penaltyRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
         return convertToDTO(penalty);
@@ -139,6 +156,7 @@ public class PenaltyService {
 
     @Transactional
     public ResPenaltyDTO updatePenalty(UUID id, ReqUpdatePenaltyDTO request) {
+        log.info(">>> Updating penalty: id={}", id);
         Penalty penalty = penaltyRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
 
@@ -157,13 +175,18 @@ public class PenaltyService {
             penalty.setTags(resolveTags(request.getTagIds()));
         }
 
-        return convertToDTO(penaltyRepository.save(penalty));
+        Penalty savedPenalty = penaltyRepository.save(penalty);
+        log.info(">>> Penalty updated successfully: id={}, userUuid={}, lessonUuid={}", savedPenalty.getId(),
+                savedPenalty.getUser().getId(), savedPenalty.getLesson().getId());
+        return convertToDTO(savedPenalty);
     }
 
     @Transactional
     public void deletePenalty(UUID id) {
+        log.info(">>> Deleting penalty: id={}", id);
         Penalty penalty = penaltyRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Penalty with id " + id + " does not exist"));
         penaltyRepository.delete(penalty);
+        log.info(">>> Penalty deleted successfully: id={}", id);
     }
 }

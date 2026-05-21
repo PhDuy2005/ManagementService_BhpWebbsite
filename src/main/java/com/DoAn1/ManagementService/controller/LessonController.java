@@ -3,6 +3,8 @@ package com.DoAn1.ManagementService.controller;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +27,7 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/v1/lessons")
 public class LessonController {
+    private static final Logger log = LoggerFactory.getLogger(LessonController.class);
     private final LessonService lessonService;
 
     public LessonController(LessonService lessonService) {
@@ -34,18 +37,23 @@ public class LessonController {
     @GetMapping
     @ApiMessage("Lay danh sach lessons")
     public ResponseEntity<List<ResLessonDTO>> getAllLessons() {
+        log.info(">>> LessonController.getAllLessons called");
         return ResponseEntity.ok(lessonService.fetchAllLessons());
     }
 
     @GetMapping("/{id}")
     @ApiMessage("Lay chi tiet lesson")
     public ResponseEntity<ResLessonDTO> getLessonById(@PathVariable("id") UUID id) {
+        log.info(">>> LessonController.getLessonById called: id={}", id);
         return ResponseEntity.ok(lessonService.fetchLessonById(id));
     }
 
     @PostMapping
     @ApiMessage("Tao lesson")
     public ResponseEntity<ResLessonDTO> createLesson(@Valid @RequestBody ReqCreateLessonDTO request) {
+        log.info(">>> LessonController.createLesson called: studyWeekId={}, lessonTypeId={}, gradeId={}, lessonDate={}, lessonStartTime={}",
+                request.getStudyWeekId(), request.getLessonTypeId(), request.getGradeId(), request.getLessonDate(),
+                request.getLessonStartTime());
         return ResponseEntity.status(HttpStatus.CREATED).body(lessonService.createLesson(request));
     }
 
@@ -53,12 +61,14 @@ public class LessonController {
     @ApiMessage("Cap nhat lesson")
     public ResponseEntity<ResLessonDTO> updateLesson(@PathVariable("id") UUID id,
             @Valid @RequestBody ReqUpdateLessonDTO request) {
+        log.info(">>> LessonController.updateLesson called: id={}", id);
         return ResponseEntity.ok(lessonService.updateLesson(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ApiMessage("Xoa lesson")
     public ResponseEntity<Void> deleteLesson(@PathVariable("id") UUID id) {
+        log.info(">>> LessonController.deleteLesson called: id={}", id);
         lessonService.deleteLesson(id);
         return ResponseEntity.noContent().build();
     }

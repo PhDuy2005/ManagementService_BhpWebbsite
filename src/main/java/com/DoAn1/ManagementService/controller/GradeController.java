@@ -2,6 +2,8 @@ package com.DoAn1.ManagementService.controller;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +27,8 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/v1/grades")
 public class GradeController {
+    private static final Logger log = LoggerFactory.getLogger(GradeController.class);
+
     private final GradeService gradeService;
 
     public GradeController(GradeService gradeService) {
@@ -34,18 +38,21 @@ public class GradeController {
     @GetMapping
     @ApiMessage("Lay danh sach grades")
     public ResponseEntity<ResGradeListDTO> getAllGrades() {
+        log.info(">>> GradeController.getAllGrades called");
         return ResponseEntity.ok(gradeService.fetchAllGrades());
     }
 
     @GetMapping("/{id}")
     @ApiMessage("Lay chi tiet grade")
     public ResponseEntity<ResGradeDTO> getGradeById(@PathVariable("id") Long id) {
+        log.info(">>> GradeController.getGradeById called: gradeId={}", id);
         return ResponseEntity.ok(gradeService.fetchGradeById(id));
     }
 
     @PostMapping
     @ApiMessage("Tao grade")
     public ResponseEntity<ResGradeDTO> createGrade(@Valid @RequestBody ReqCreateGradeDTO request) {
+        log.info(">>> GradeController.createGrade called: name={}", request.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(gradeService.createGrade(request));
     }
 
@@ -53,12 +60,14 @@ public class GradeController {
     @ApiMessage("Cap nhat grade")
     public ResponseEntity<ResGradeDTO> updateGrade(@PathVariable("id") Long id,
             @Valid @RequestBody ReqUpdateGradeDTO request) {
+        log.info(">>> GradeController.updateGrade called: gradeId={}", id);
         return ResponseEntity.ok(gradeService.updateGrade(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ApiMessage("Xoa grade")
     public ResponseEntity<Void> deleteGrade(@PathVariable("id") Long id) {
+        log.info(">>> GradeController.deleteGrade called: gradeId={}", id);
         gradeService.deleteGrade(id);
         return ResponseEntity.noContent().build();
     }

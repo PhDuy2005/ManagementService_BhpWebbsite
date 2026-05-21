@@ -3,6 +3,8 @@ package com.DoAn1.ManagementService.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class LessonService {
+    private static final Logger log = LoggerFactory.getLogger(LessonService.class);
     private final LessonRepository lessonRepository;
     private final StudyWeekRepository studyWeekRepository;
     private final LessonTypeRepository lessonTypeRepository;
@@ -38,16 +41,19 @@ public class LessonService {
     }
 
     private StudyWeek resolveStudyWeek(UUID studyWeekId) {
+        log.debug(">>> Resolving study week for lesson: studyWeekId={}", studyWeekId);
         return studyWeekRepository.findById(studyWeekId)
                 .orElseThrow(() -> new IdInvalidException("Study week with id " + studyWeekId + " does not exist"));
     }
 
     private LessonType resolveLessonType(UUID lessonTypeId) {
+        log.debug(">>> Resolving lesson type for lesson: lessonTypeId={}", lessonTypeId);
         return lessonTypeRepository.findById(lessonTypeId)
                 .orElseThrow(() -> new IdInvalidException("Lesson type with id " + lessonTypeId + " does not exist"));
     }
 
     private Grade resolveGrade(Long gradeId) {
+        log.debug(">>> Resolving grade for lesson: gradeId={}", gradeId);
         return gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
     }
@@ -58,6 +64,10 @@ public class LessonService {
                 studyWeekId, lessonTypeId, lessonDate, lessonStartTime, gradeId)
                 .ifPresent(existingLesson -> {
                     if (lessonId == null || !existingLesson.getId().equals(lessonId)) {
+                        log.warn(
+                                ">>> Lesson uniqueness validation failed: existingLessonId={}, studyWeekId={}, lessonTypeId={}, lessonDate={}, lessonStartTime={}, gradeId={}",
+                                existingLesson.getId(), studyWeekId, lessonTypeId, lessonDate, lessonStartTime,
+                                gradeId);
                         throw new IllegalArgumentException("Lesson bi trung voi du lieu da ton tai");
                     }
                 });
@@ -102,6 +112,9 @@ public class LessonService {
 
     @Transactional
     public ResLessonDTO createLesson(ReqCreateLessonDTO request) {
+        log.info(">>> Creating lesson: studyWeekId={}, lessonTypeId={}, gradeId={}, lessonDate={}, lessonStartTime={}",
+                request.getStudyWeekId(), request.getLessonTypeId(), request.getGradeId(), request.getLessonDate(),
+                request.getLessonStartTime());
         validateUniqueLesson(null, request.getStudyWeekId(), request.getLessonTypeId(), request.getLessonDate(),
                 request.getLessonStartTime(), request.getGradeId());
 
@@ -114,11 +127,14 @@ public class LessonService {
                 .realLessonLength(request.getRealLessonLength())
                 .build();
 
-        return convertToDTO(lessonRepository.save(lesson));
+        Lesson savedLesson = lessonRepository.save(lesson);
+        log.info(">>> Lesson created successfully: id={}", savedLesson.getId());
+        return convertToDTO(savedLesson);
     }
 
     @Transactional(readOnly = true)
     public List<ResLessonDTO> fetchAllLessons() {
+        log.debug(">>> Fetching all lessons");
         return lessonRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -126,6 +142,7 @@ public class LessonService {
 
     @Transactional(readOnly = true)
     public ResLessonDTO fetchLessonById(UUID id) {
+        log.debug(">>> Fetching lesson by id: id={}", id);
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
         return convertToDTO(lesson);
@@ -133,6 +150,7 @@ public class LessonService {
 
     @Transactional
     public ResLessonDTO updateLesson(UUID id, ReqUpdateLessonDTO request) {
+        log.info(">>> Updating lesson: id={}", id);
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
 
@@ -156,13 +174,17 @@ public class LessonService {
         lesson.setLessonStartTime(lessonStartTime);
         lesson.setRealLessonLength(realLessonLength);
 
-        return convertToDTO(lessonRepository.save(lesson));
+        Lesson savedLesson = lessonRepository.save(lesson);
+        log.info(">>> Lesson updated successfully: id={}", savedLesson.getId());
+        return convertToDTO(savedLesson);
     }
 
     @Transactional
     public void deleteLesson(UUID id) {
+        log.info(">>> Deleting lesson: id={}", id);
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
         lessonRepository.delete(lesson);
+        log.info(">>> Lesson deleted successfully: id={}", id);
     }
 }

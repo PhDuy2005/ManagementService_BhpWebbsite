@@ -11,6 +11,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,8 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class StudyWeekService {
+    private static final Logger log = LoggerFactory.getLogger(StudyWeekService.class);
+
     private record LessonSlot(UUID lessonTypeId, Long gradeId, LocalDate lessonDate, java.time.LocalTime lessonStartTime) {
     }
 
@@ -79,6 +83,8 @@ public class StudyWeekService {
         studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
                 .ifPresent(existing -> {
                     if (currentId == null || !existing.getId().equals(currentId)) {
+                        log.warn(">>> Study week uniqueness validation failed: weekNumber={}, schoolYear={}",
+                                weekNumber, schoolYear);
                         throw new IllegalArgumentException(
                                 "Study week with weekNumber '" + weekNumber + "' and schoolYear '" + schoolYear
                                         + "' already exists");
@@ -91,16 +97,22 @@ public class StudyWeekService {
         LocalDate firstSunday = firstDayOfYear.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
         LocalDate startDate = firstSunday.plusWeeks(weekNumber - 1L);
         LocalDate endDate = startDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY));
+        log.debug(">>> Derived default week range: schoolYear={}, weekNumber={}, startDate={}, endDate={}",
+                schoolYear, weekNumber, startDate, endDate);
         return new WeekRange(startDate, endDate);
     }
 
     private Integer resolveCreateWeekNumber(Integer schoolYear, Integer requestedWeekNumber) {
         if (requestedWeekNumber != null) {
+            log.debug(">>> Using requested week number: schoolYear={}, weekNumber={}", schoolYear, requestedWeekNumber);
             return requestedWeekNumber;
         }
 
         Integer maxWeekNumber = studyWeekRepository.findMaxWeekNumberBySchoolYear(schoolYear);
-        return maxWeekNumber == null ? 1 : maxWeekNumber + 1;
+        Integer resolvedWeekNumber = maxWeekNumber == null ? 1 : maxWeekNumber + 1;
+        log.info(">>> Auto resolved week number: schoolYear={}, maxWeekNumber={}, resolvedWeekNumber={}", schoolYear,
+                maxWeekNumber, resolvedWeekNumber);
+        return resolvedWeekNumber;
     }
 
     private WeekRange resolveWeekRange(Integer schoolYear, Integer weekNumber, LocalDate startDate, LocalDate endDate) {
@@ -108,16 +120,25 @@ public class StudyWeekService {
             return deriveDefaultWeekRange(schoolYear, weekNumber);
         }
         if (startDate != null && endDate == null) {
-            return new WeekRange(startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)),
+            WeekRange weekRange = new WeekRange(startDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)),
                     startDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)));
+            log.debug(">>> Resolved week range from startDate only: schoolYear={}, weekNumber={}, inputStartDate={}, resolvedStartDate={}, resolvedEndDate={}",
+                    schoolYear, weekNumber, startDate, weekRange.startDate(), weekRange.endDate());
+            return weekRange;
         }
         if (startDate == null) {
-            return new WeekRange(endDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)),
+            WeekRange weekRange = new WeekRange(endDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)),
                     endDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY)));
+            log.debug(">>> Resolved week range from endDate only: schoolYear={}, weekNumber={}, inputEndDate={}, resolvedStartDate={}, resolvedEndDate={}",
+                    schoolYear, weekNumber, endDate, weekRange.startDate(), weekRange.endDate());
+            return weekRange;
         }
         if (endDate.isBefore(startDate)) {
+            log.warn(">>> Invalid study week range detected: startDate={}, endDate={}", startDate, endDate);
             throw new IllegalArgumentException("week_end_date khong duoc nho hon week_start_date");
         }
+        log.debug(">>> Using explicit week range: schoolYear={}, weekNumber={}, startDate={}, endDate={}", schoolYear,
+                weekNumber, startDate, endDate);
         return new WeekRange(startDate, endDate);
     }
 
@@ -164,10 +185,13 @@ public class StudyWeekService {
                         desiredLessons.add(new DesiredLesson(template, item, lessonDate));
                     }
                 });
+        log.debug(">>> Built desired lessons for studyWeekId={}: desiredLessonCount={}", studyWeek.getId(),
+                desiredLessons.size());
         return desiredLessons;
     }
 
     private void generateLessonsForStudyWeek(StudyWeek studyWeek) {
+        int generatedCount = 0;
         for (DesiredLesson desiredLesson : buildDesiredLessons(studyWeek)) {
             boolean alreadyExists = lessonRepository
                     .existsByStudyWeekIdAndLessonTypeIdAndLessonDateAndLessonStartTimeAndGradeId(
@@ -188,7 +212,9 @@ public class StudyWeekService {
                     .lessonStartTime(desiredLesson.item().getStartTime())
                     .realLessonLength(0)
                     .build());
+            generatedCount++;
         }
+        log.info(">>> Lessons generated for studyWeekId={}: generatedCount={}", studyWeek.getId(), generatedCount);
     }
 
     private void syncLessonsForUpdatedStudyWeek(StudyWeek studyWeek) {
@@ -214,6 +240,10 @@ public class StudyWeekService {
                         Function.identity(),
                         (current, ignored) -> current));
 
+        int createdCount = 0;
+        int deletedCount = 0;
+        int lockedSkippedCount = 0;
+
         for (Map.Entry<LessonSlot, DesiredLesson> entry : desiredBySlot.entrySet()) {
             if (existingBySlot.containsKey(entry.getKey())) {
                 continue;
@@ -228,6 +258,7 @@ public class StudyWeekService {
                     .lessonStartTime(desiredLesson.item().getStartTime())
                     .realLessonLength(0)
                     .build());
+            createdCount++;
         }
 
         for (Map.Entry<LessonSlot, Lesson> entry : existingBySlot.entrySet()) {
@@ -237,15 +268,21 @@ public class StudyWeekService {
 
             Lesson lesson = entry.getValue();
             if (hasLockedOperationalData(lesson.getId())) {
+                lockedSkippedCount++;
                 continue;
             }
 
             lessonRepository.delete(lesson);
+            deletedCount++;
         }
+        log.info(">>> Study week lesson sync completed: studyWeekId={}, createdCount={}, deletedCount={}, lockedSkippedCount={}",
+                studyWeek.getId(), createdCount, deletedCount, lockedSkippedCount);
     }
 
     @Transactional
     public ResStudyWeekDTO createStudyWeek(ReqCreateStudyWeekDTO request) {
+        log.info(">>> Creating study week: schoolYear={}, requestedWeekNumber={}, startDate={}, endDate={}",
+                request.getSchoolYear(), request.getWeekNumber(), request.getStartDate(), request.getEndDate());
         Integer nextWeekNumber = resolveCreateWeekNumber(request.getSchoolYear(), request.getWeekNumber());
         validateUniqueWeek(nextWeekNumber, request.getSchoolYear(), null);
         WeekRange weekRange = resolveWeekRange(request.getSchoolYear(), nextWeekNumber,
@@ -260,11 +297,14 @@ public class StudyWeekService {
 
         StudyWeek savedStudyWeek = studyWeekRepository.save(studyWeek);
         generateLessonsForStudyWeek(savedStudyWeek);
+        log.info(">>> Study week created successfully: studyWeekId={}, weekNumber={}, schoolYear={}",
+                savedStudyWeek.getId(), savedStudyWeek.getWeekNumber(), savedStudyWeek.getSchoolYear());
         return convertToDTO(savedStudyWeek);
     }
 
     @Transactional(readOnly = true)
     public List<ResStudyWeekDTO> fetchAllStudyWeeks() {
+        log.debug(">>> Fetching all study weeks");
         return studyWeekRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -272,6 +312,7 @@ public class StudyWeekService {
 
     @Transactional(readOnly = true)
     public ResStudyWeekDTO fetchStudyWeekById(UUID id) {
+        log.debug(">>> Fetching study week by id={}", id);
         StudyWeek studyWeek = studyWeekRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Study week with id " + id + " does not exist"));
         return convertToDTO(studyWeek);
@@ -279,6 +320,7 @@ public class StudyWeekService {
 
     @Transactional
     public ResStudyWeekDTO updateStudyWeek(UUID id, ReqUpdateStudyWeekDTO request) {
+        log.info(">>> Updating study week: studyWeekId={}", id);
         StudyWeek studyWeek = studyWeekRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Study week with id " + id + " does not exist"));
 
@@ -298,20 +340,26 @@ public class StudyWeekService {
 
         StudyWeek updatedStudyWeek = studyWeekRepository.save(studyWeek);
         syncLessonsForUpdatedStudyWeek(updatedStudyWeek);
+        log.info(">>> Study week updated successfully: studyWeekId={}, weekNumber={}, schoolYear={}",
+                updatedStudyWeek.getId(), updatedStudyWeek.getWeekNumber(), updatedStudyWeek.getSchoolYear());
         return convertToDTO(updatedStudyWeek);
     }
 
     @Transactional
     public void deleteStudyWeek(UUID id) {
+        log.info(">>> Deleting study week: studyWeekId={}", id);
         StudyWeek studyWeek = studyWeekRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Study week with id " + id + " does not exist"));
         boolean hasLockedLessons = lessonRepository.findByStudyWeekId(id).stream()
                 .anyMatch(lesson -> hasLockedOperationalData(lesson.getId()));
         if (hasLockedLessons) {
+            log.warn(">>> Delete study week rejected because locked lessons exist: studyWeekId={}", id);
             throw new IllegalArgumentException(
                     "Khong the xoa study week da co lesson co attendance hoac record attendance");
         }
         lessonRepository.deleteByStudyWeekId(id);
         studyWeekRepository.delete(studyWeek);
+        log.info(">>> Study week deleted successfully: studyWeekId={}, weekNumber={}, schoolYear={}",
+                studyWeek.getId(), studyWeek.getWeekNumber(), studyWeek.getSchoolYear());
     }
 }

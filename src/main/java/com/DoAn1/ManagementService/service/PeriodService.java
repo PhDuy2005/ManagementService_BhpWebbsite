@@ -7,6 +7,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class PeriodService {
+    private static final Logger log = LoggerFactory.getLogger(PeriodService.class);
     private final PeriodRepository periodRepository;
     private final StudentRepository studentRepository;
     private final GradeRepository gradeRepository;
@@ -89,11 +92,13 @@ public class PeriodService {
     }
 
     private Student resolveStudent(UUID userUuid) {
+        log.debug(">>> Resolving student for period: userUuid={}", userUuid);
         return studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
     }
 
     private Grade resolveGrade(Long gradeId) {
+        log.debug(">>> Resolving grade for period: gradeId={}", gradeId);
         return gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
     }
@@ -107,12 +112,16 @@ public class PeriodService {
 
     private LocalDate calculateEstimateExpireDate(LocalDate enrollDate, Integer numberOfWeek, Boolean useStudyWeekStartDate) {
         LocalDate effectiveStartDate = resolveEffectiveStartDate(enrollDate, useStudyWeekStartDate);
-        return effectiveStartDate.plusWeeks(numberOfWeek).minusDays(1);
+        LocalDate estimateExpireDate = effectiveStartDate.plusWeeks(numberOfWeek).minusDays(1);
+        log.debug(">>> Calculated estimate expire date: enrollDate={}, effectiveStartDate={}, numberOfWeek={}, useStudyWeekStartDate={}, estimateExpireDate={}",
+                enrollDate, effectiveStartDate, numberOfWeek, useStudyWeekStartDate, estimateExpireDate);
+        return estimateExpireDate;
     }
 
     private Integer resolvePeriodStartWeek(Integer requestedPeriodStartWeek, Integer schoolYear, LocalDate enrollDate,
             Boolean useStudyWeekStartDate) {
         if (requestedPeriodStartWeek != null) {
+            log.debug(">>> Using requested period start week: requestedPeriodStartWeek={}", requestedPeriodStartWeek);
             return requestedPeriodStartWeek;
         }
 
@@ -125,6 +134,8 @@ public class PeriodService {
                 .findFirst()
                 .orElseThrow(() -> new IdInvalidException(
                         "Khong tim thay study week phu hop voi enrollDate " + effectiveStartDate));
+        log.debug(">>> Resolved period start week from study week: schoolYear={}, effectiveStartDate={}, weekNumber={}",
+                schoolYear, effectiveStartDate, studyWeek.getWeekNumber());
         return studyWeek.getWeekNumber();
     }
 
@@ -142,20 +153,27 @@ public class PeriodService {
     private boolean hasTemplateOverride(PeriodSetting periodSetting, Grade grade, Integer numberOfWeek, Integer schoolYear,
             BigDecimal tuition) {
         if (periodSetting == null) {
+            log.debug(">>> Period has no period setting, treated as edited from setting");
             return true;
         }
-        return !periodSetting.getGrade().getId().equals(grade.getId())
+        boolean hasOverride = !periodSetting.getGrade().getId().equals(grade.getId())
                 || !periodSetting.getNumberOfWeek().equals(numberOfWeek)
                 || !periodSetting.getSchoolYear().equals(schoolYear)
                 || periodSetting.getTuition().compareTo(tuition) != 0;
+        log.debug(">>> Evaluated template override: periodSettingId={}, gradeId={}, numberOfWeek={}, schoolYear={}, tuition={}, hasOverride={}",
+                periodSetting.getId(), grade.getId(), numberOfWeek, schoolYear, tuition, hasOverride);
+        return hasOverride;
     }
 
     private void refreshStudentDebt(UUID studentId) {
         BigDecimal totalDebt = periodRepository.sumDebtByStudentId(studentId);
+        log.debug(">>> Refreshing student debt from periods: studentId={}, totalDebt={}", studentId, totalDebt);
         studentService.updateStudentDebt(studentId, totalDebt);
     }
 
     private ResolvedPeriodValues resolveCreateValues(ReqCreatePeriodDTO request) {
+        log.debug(">>> Resolving create period values: userUuid={}, periodSettingId={}, gradeId={}, schoolYear={}",
+                request.getUserUuid(), request.getPeriodSettingId(), request.getGradeId(), request.getSchoolYear());
         Student student = resolveStudent(request.getUserUuid());
         PeriodSetting periodSetting = request.getPeriodSettingId() == null ? null
                 : periodSettingService.getPeriodSettingEntity(request.getPeriodSettingId());
@@ -202,6 +220,7 @@ public class PeriodService {
     }
 
     private ResolvedPeriodValues resolveUpdateValues(Period period, ReqUpdatePeriodDTO request) {
+        log.debug(">>> Resolving update period values: periodId={}", period.getId());
         PeriodSetting periodSetting = request.getPeriodSettingId() != null
                 ? periodSettingService.getPeriodSettingEntity(request.getPeriodSettingId())
                 : period.getPeriodSetting();
@@ -241,6 +260,8 @@ public class PeriodService {
 
     @Transactional
     public ResPeriodDTO createPeriod(ReqCreatePeriodDTO request) {
+        log.info(">>> Creating period: userUuid={}, periodSettingId={}, gradeId={}, schoolYear={}",
+                request.getUserUuid(), request.getPeriodSettingId(), request.getGradeId(), request.getSchoolYear());
         ResolvedPeriodValues values = resolveCreateValues(request);
 
         Period period = Period.builder()
@@ -263,7 +284,12 @@ public class PeriodService {
                 .build();
 
         Period savedPeriod = periodRepository.save(period);
+        log.info(">>> Period created successfully: id={}, studentId={}, gradeId={}, schoolYear={}", savedPeriod.getId(),
+                savedPeriod.getStudent().getId(), savedPeriod.getGrade().getId(), savedPeriod.getSchoolYear());
         studentService.initializeFirstEnrollDateIfAbsent(savedPeriod.getStudent().getId(), savedPeriod.getEnrollDate());
+        log.debug(">>> Triggering SID counter update from period create: periodId={}, studentId={}, gradeId={}, schoolYear={}",
+                savedPeriod.getId(), savedPeriod.getStudent().getId(), savedPeriod.getGrade().getId(),
+                savedPeriod.getSchoolYear());
         studentService.updateSidCounterForStudentPeriodIfNeeded(savedPeriod.getStudent().getId(), savedPeriod.getGrade(),
                 savedPeriod.getSchoolYear());
         refreshStudentDebt(savedPeriod.getStudent().getId());
@@ -272,6 +298,7 @@ public class PeriodService {
 
     @Transactional(readOnly = true)
     public List<ResPeriodDTO> fetchAllPeriods() {
+        log.debug(">>> Fetching all periods");
         return periodRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -279,6 +306,7 @@ public class PeriodService {
 
     @Transactional(readOnly = true)
     public ResPeriodDTO fetchPeriodById(UUID id) {
+        log.debug(">>> Fetching period by id: id={}", id);
         Period period = periodRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Period with id " + id + " does not exist"));
         return convertToDTO(period);
@@ -286,6 +314,7 @@ public class PeriodService {
 
     @Transactional
     public ResPeriodDTO updatePeriod(UUID id, ReqUpdatePeriodDTO request) {
+        log.info(">>> Updating period: id={}", id);
         Period period = periodRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Period with id " + id + " does not exist"));
         ResolvedPeriodValues values = resolveUpdateValues(period, request);
@@ -307,6 +336,11 @@ public class PeriodService {
         period.setUseStudyWeekStartDate(values.useStudyWeekStartDate());
 
         Period savedPeriod = periodRepository.save(period);
+        log.info(">>> Period updated successfully: id={}, studentId={}, gradeId={}, schoolYear={}", savedPeriod.getId(),
+                savedPeriod.getStudent().getId(), savedPeriod.getGrade().getId(), savedPeriod.getSchoolYear());
+        log.debug(">>> Triggering SID counter update from period update: periodId={}, studentId={}, gradeId={}, schoolYear={}",
+                savedPeriod.getId(), savedPeriod.getStudent().getId(), savedPeriod.getGrade().getId(),
+                savedPeriod.getSchoolYear());
         studentService.updateSidCounterForStudentPeriodIfNeeded(savedPeriod.getStudent().getId(), savedPeriod.getGrade(),
                 savedPeriod.getSchoolYear());
         refreshStudentDebt(savedPeriod.getStudent().getId());
@@ -315,10 +349,12 @@ public class PeriodService {
 
     @Transactional
     public void deletePeriod(UUID id) {
+        log.info(">>> Deleting period: id={}", id);
         Period period = periodRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Period with id " + id + " does not exist"));
         UUID studentId = period.getStudent().getId();
         periodRepository.delete(period);
+        log.info(">>> Period deleted successfully: id={}, studentId={}", id, studentId);
         refreshStudentDebt(studentId);
     }
 }

@@ -3,6 +3,8 @@ package com.DoAn1.ManagementService.controller;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +29,7 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/v1/record-attendances")
 public class RecordAttendanceController {
+    private static final Logger log = LoggerFactory.getLogger(RecordAttendanceController.class);
     private final RecordAttendanceService recordAttendanceService;
 
     public RecordAttendanceController(RecordAttendanceService recordAttendanceService) {
@@ -36,12 +39,14 @@ public class RecordAttendanceController {
     @GetMapping
     @ApiMessage("Lay danh sach record attendance")
     public ResponseEntity<List<ResRecordAttendanceDTO>> getAllRecordAttendances() {
+        log.info(">>> RecordAttendanceController.getAllRecordAttendances called");
         return ResponseEntity.ok(recordAttendanceService.fetchAllRecordAttendances());
     }
 
     @GetMapping("/{id}")
     @ApiMessage("Lay chi tiet record attendance")
     public ResponseEntity<ResRecordAttendanceDTO> getRecordAttendanceById(@PathVariable("id") UUID id) {
+        log.info(">>> RecordAttendanceController.getRecordAttendanceById called: id={}", id);
         return ResponseEntity.ok(recordAttendanceService.fetchRecordAttendanceById(id));
     }
 
@@ -49,6 +54,8 @@ public class RecordAttendanceController {
     @ApiMessage("Tao record attendance")
     public ResponseEntity<ResRecordAttendanceDTO> createRecordAttendance(
             @Valid @RequestBody ReqCreateRecordAttendanceDTO request) {
+        log.info(">>> RecordAttendanceController.createRecordAttendance called: userUuid={}, lessonUuid={}",
+                request.getUserUuid(), request.getLessonUuid());
         return ResponseEntity.status(HttpStatus.CREATED).body(recordAttendanceService.createRecordAttendance(request));
     }
 
@@ -56,12 +63,14 @@ public class RecordAttendanceController {
     @ApiMessage("Cap nhat record attendance")
     public ResponseEntity<ResRecordAttendanceDTO> updateRecordAttendance(@PathVariable("id") UUID id,
             @Valid @RequestBody ReqUpdateRecordAttendanceDTO request) {
+        log.info(">>> RecordAttendanceController.updateRecordAttendance called: id={}", id);
         return ResponseEntity.ok(recordAttendanceService.updateRecordAttendance(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ApiMessage("Xoa record attendance")
     public ResponseEntity<Void> deleteRecordAttendance(@PathVariable("id") UUID id) {
+        log.info(">>> RecordAttendanceController.deleteRecordAttendance called: id={}", id);
         recordAttendanceService.deleteRecordAttendance(id);
         return ResponseEntity.noContent().build();
     }
@@ -72,6 +81,8 @@ public class RecordAttendanceController {
             @PathVariable("userUuid") UUID userUuid,
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("weekNumber") Integer weekNumber) {
+        log.info(">>> RecordAttendanceController.getWeeklySummaryByUser called: userUuid={}, schoolYear={}, weekNumber={}",
+                userUuid, schoolYear, weekNumber);
         return ResponseEntity.ok(recordAttendanceService.fetchWeeklySummaryByUser(userUuid, schoolYear, weekNumber));
     }
 
@@ -80,6 +91,8 @@ public class RecordAttendanceController {
     public ResponseEntity<List<ResRecordAttendanceWeeklySummaryDTO>> getWeeklySummaryForAllNonStudents(
             @RequestParam("schoolYear") Integer schoolYear,
             @RequestParam("weekNumber") Integer weekNumber) {
+        log.info(">>> RecordAttendanceController.getWeeklySummaryForAllNonStudents called: schoolYear={}, weekNumber={}",
+                schoolYear, weekNumber);
         return ResponseEntity.ok(recordAttendanceService.fetchWeeklySummaryForAllNonStudents(schoolYear, weekNumber));
     }
 }

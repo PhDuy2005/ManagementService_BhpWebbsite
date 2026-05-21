@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 @Service
 public class RecordAttendanceService {
     private static final String STUDENT_ROLE_NAME = "STUDENT";
+    private static final Logger log = LoggerFactory.getLogger(RecordAttendanceService.class);
 
     private final RecordAttendanceRepository recordAttendanceRepository;
     private final UserRepository userRepository;
@@ -39,20 +42,24 @@ public class RecordAttendanceService {
     }
 
     private User resolveUser(UUID userUuid) {
+        log.debug(">>> Resolving user for record attendance: userUuid={}", userUuid);
         return userRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("User with user_uuid " + userUuid + " does not exist"));
     }
 
     private Lesson resolveLesson(UUID lessonUuid) {
+        log.debug(">>> Resolving lesson for record attendance: lessonUuid={}", lessonUuid);
         return lessonRepository.findById(lessonUuid)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + lessonUuid + " does not exist"));
     }
 
     private void validateNonStudentUser(User user) {
         if (user.getRole() == null) {
+            log.warn(">>> Record attendance validation failed because user has no role: userUuid={}", user.getId());
             throw new IllegalArgumentException("User chua co role, khong the ghi record attendance");
         }
         if (STUDENT_ROLE_NAME.equalsIgnoreCase(user.getRole().getName())) {
+            log.warn(">>> Record attendance validation failed because user is student: userUuid={}", user.getId());
             throw new IllegalArgumentException("Record attendance khong ap dung cho student");
         }
     }
@@ -61,16 +68,20 @@ public class RecordAttendanceService {
         recordAttendanceRepository.findByUserIdAndLessonId(userId, lessonId)
                 .ifPresent(existingRecord -> {
                     if (recordAttendanceId == null || !existingRecord.getId().equals(recordAttendanceId)) {
+                        log.warn(">>> Record attendance uniqueness validation failed: existingRecordAttendanceId={}, userId={}, lessonId={}",
+                                existingRecord.getId(), userId, lessonId);
                         throw new IllegalArgumentException("Nhan su da co record attendance cho lesson nay");
                     }
                 });
     }
 
     private List<User> resolveNonStudentUsers() {
-        return userRepository.findAll().stream()
+        List<User> users = userRepository.findAll().stream()
                 .filter(user -> user.getRole() != null)
                 .filter(user -> !STUDENT_ROLE_NAME.equalsIgnoreCase(user.getRole().getName()))
                 .toList();
+        log.debug(">>> Resolved non-student users for record attendance summary: userCount={}", users.size());
+        return users;
     }
 
     private ResRecordAttendanceDTO convertToDTO(RecordAttendance recordAttendance) {
@@ -150,6 +161,8 @@ public class RecordAttendanceService {
 
     @Transactional
     public ResRecordAttendanceDTO createRecordAttendance(ReqCreateRecordAttendanceDTO request) {
+        log.info(">>> Creating record attendance: userUuid={}, lessonUuid={}", request.getUserUuid(),
+                request.getLessonUuid());
         User user = resolveUser(request.getUserUuid());
         Lesson lesson = resolveLesson(request.getLessonUuid());
         validateNonStudentUser(user);
@@ -164,11 +177,16 @@ public class RecordAttendanceService {
                 .overtime(request.getOvertime())
                 .build();
 
-        return convertToDTO(recordAttendanceRepository.save(recordAttendance));
+        RecordAttendance savedRecordAttendance = recordAttendanceRepository.save(recordAttendance);
+        log.info(">>> Record attendance created successfully: id={}, userUuid={}, lessonUuid={}",
+                savedRecordAttendance.getId(), savedRecordAttendance.getUser().getId(),
+                savedRecordAttendance.getLesson().getId());
+        return convertToDTO(savedRecordAttendance);
     }
 
     @Transactional(readOnly = true)
     public List<ResRecordAttendanceDTO> fetchAllRecordAttendances() {
+        log.debug(">>> Fetching all record attendances");
         return recordAttendanceRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -176,6 +194,7 @@ public class RecordAttendanceService {
 
     @Transactional(readOnly = true)
     public ResRecordAttendanceDTO fetchRecordAttendanceById(UUID id) {
+        log.debug(">>> Fetching record attendance by id: id={}", id);
         RecordAttendance recordAttendance = recordAttendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Record attendance with id " + id + " does not exist"));
         return convertToDTO(recordAttendance);
@@ -183,6 +202,7 @@ public class RecordAttendanceService {
 
     @Transactional
     public ResRecordAttendanceDTO updateRecordAttendance(UUID id, ReqUpdateRecordAttendanceDTO request) {
+        log.info(">>> Updating record attendance: id={}", id);
         RecordAttendance recordAttendance = recordAttendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Record attendance with id " + id + " does not exist"));
 
@@ -202,19 +222,27 @@ public class RecordAttendanceService {
         recordAttendance.setLessonTime(lessonTime);
         recordAttendance.setOvertime(overtime);
 
-        return convertToDTO(recordAttendanceRepository.save(recordAttendance));
+        RecordAttendance savedRecordAttendance = recordAttendanceRepository.save(recordAttendance);
+        log.info(">>> Record attendance updated successfully: id={}, userUuid={}, lessonUuid={}",
+                savedRecordAttendance.getId(), savedRecordAttendance.getUser().getId(),
+                savedRecordAttendance.getLesson().getId());
+        return convertToDTO(savedRecordAttendance);
     }
 
     @Transactional
     public void deleteRecordAttendance(UUID id) {
+        log.info(">>> Deleting record attendance: id={}", id);
         RecordAttendance recordAttendance = recordAttendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Record attendance with id " + id + " does not exist"));
         recordAttendanceRepository.delete(recordAttendance);
+        log.info(">>> Record attendance deleted successfully: id={}", id);
     }
 
     @Transactional(readOnly = true)
     public ResRecordAttendanceWeeklySummaryDTO fetchWeeklySummaryByUser(UUID userUuid, Integer schoolYear,
             Integer weekNumber) {
+        log.info(">>> Fetching record attendance weekly summary by user: userUuid={}, schoolYear={}, weekNumber={}",
+                userUuid, schoolYear, weekNumber);
         User user = resolveUser(userUuid);
         validateNonStudentUser(user);
         List<RecordAttendance> schoolYearRecords = recordAttendanceRepository.findByUserIdAndLessonStudyWeekSchoolYear(
@@ -225,6 +253,8 @@ public class RecordAttendanceService {
     @Transactional(readOnly = true)
     public List<ResRecordAttendanceWeeklySummaryDTO> fetchWeeklySummaryForAllNonStudents(Integer schoolYear,
             Integer weekNumber) {
+        log.info(">>> Fetching record attendance weekly summary for all non-students: schoolYear={}, weekNumber={}",
+                schoolYear, weekNumber);
         List<RecordAttendance> schoolYearRecords = recordAttendanceRepository.findByLessonStudyWeekSchoolYear(schoolYear);
         return resolveNonStudentUsers().stream()
                 .map(user -> buildWeeklySummary(user, schoolYear, weekNumber, schoolYearRecords))

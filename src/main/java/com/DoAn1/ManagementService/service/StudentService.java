@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -36,6 +38,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 @Service
 public class StudentService {
     private static final String STUDENT_ROLE_NAME = "STUDENT";
+    private static final Logger log = LoggerFactory.getLogger(StudentService.class);
 
     private final StudentRepository studentRepository;
     private final UserRepository userRepository;
@@ -94,8 +97,10 @@ public class StudentService {
     }
 
     private Set<Grade> resolveGrades(Set<Long> gradeIds) {
+        log.debug(">>> Resolving grades: gradeIds={}", gradeIds);
         List<Grade> grades = gradeRepository.findAllById(gradeIds);
         if (grades.size() != gradeIds.size()) {
+            log.warn(">>> Resolve grades failed because one or more gradeIds do not exist: gradeIds={}", gradeIds);
             throw new IdInvalidException("Mot hoac nhieu grade khong ton tai");
         }
         return new HashSet<>(grades);
@@ -114,6 +119,7 @@ public class StudentService {
         try {
             return new BigInteger(sidValue);
         } catch (NumberFormatException exception) {
+            log.warn(">>> Invalid SID format detected: sid={}", sidValue);
             throw new IllegalArgumentException("SID phai la chuoi so hop le");
         }
     }
@@ -124,11 +130,14 @@ public class StudentService {
 
     private void updateSidCounterIfNeeded(String studentId, Grade grade, Integer schoolYear) {
         if (studentId == null || studentId.isBlank() || grade == null || schoolYear == null) {
+            log.debug(">>> Skipping SID counter update because required data is missing: studentId={}, gradeId={}, schoolYear={}",
+                    studentId, grade != null ? grade.getId() : null, schoolYear);
             return;
         }
 
         BigInteger studentSidValue = parseSidValue(studentId);
         String key = buildSidCounterKey(grade, schoolYear);
+        log.debug(">>> Evaluating SID counter update: key={}, studentId={}", key, studentId);
         ThamSo thamSo = thamSoRepository.findById(key)
                 .orElse(ThamSo.builder()
                         .configKey(key)
@@ -138,6 +147,7 @@ public class StudentService {
         if (thamSo.getConfigValue() == null || thamSo.getConfigValue().isBlank()) {
             thamSo.setConfigValue(studentId);
             thamSoRepository.save(thamSo);
+            log.info(">>> SID counter initialized: key={}, value={}", key, studentId);
             return;
         }
 
@@ -145,14 +155,22 @@ public class StudentService {
         if (studentSidValue.compareTo(currentSidValue) > 0) {
             thamSo.setConfigValue(studentId);
             thamSoRepository.save(thamSo);
+            log.info(">>> SID counter updated: key={}, oldValue={}, newValue={}", key, currentSidValue, studentSidValue);
+            return;
         }
+        log.debug(">>> SID counter not updated because studentId is not greater: key={}, currentValue={}, candidateValue={}",
+                key, currentSidValue, studentSidValue);
     }
 
     private void updateSidCountersIfNeeded(String studentId, Set<Grade> grades, Integer schoolYear) {
         if (studentId == null || studentId.isBlank() || grades == null || grades.isEmpty() || schoolYear == null) {
+            log.debug(">>> Skipping bulk SID counter update because required data is missing: studentId={}, gradeCount={}, schoolYear={}",
+                    studentId, grades != null ? grades.size() : 0, schoolYear);
             return;
         }
 
+        log.debug(">>> Updating SID counters for student across grades: studentId={}, gradeCount={}, schoolYear={}",
+                studentId, grades.size(), schoolYear);
         for (Grade grade : grades) {
             updateSidCounterIfNeeded(studentId, grade, schoolYear);
         }
@@ -160,6 +178,8 @@ public class StudentService {
 
     @Transactional
     public void updateSidCounterForStudentPeriodIfNeeded(UUID userUuid, Grade grade, Integer schoolYear) {
+        log.debug(">>> Updating SID counter from period flow: userUuid={}, gradeId={}, schoolYear={}", userUuid,
+                grade != null ? grade.getId() : null, schoolYear);
         Student student = studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
         updateSidCounterIfNeeded(student.getStudentId(), grade, schoolYear);
@@ -167,20 +187,26 @@ public class StudentService {
 
     @Transactional
     public void initializeFirstEnrollDateIfAbsent(UUID userUuid, java.time.LocalDate firstEnrollDate) {
+        log.debug(">>> Initializing first enroll date if absent: userUuid={}, firstEnrollDate={}", userUuid,
+                firstEnrollDate);
         Student student = studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
         if (student.getStudentFirstEnrollDate() == null) {
             student.setStudentFirstEnrollDate(firstEnrollDate);
             studentRepository.save(student);
+            log.info(">>> Student first enroll date initialized: userUuid={}, firstEnrollDate={}", userUuid,
+                    firstEnrollDate);
         }
     }
 
     @Transactional
     public void updateStudentDebt(UUID userUuid, BigDecimal totalDebt) {
+        log.debug(">>> Updating student debt: userUuid={}, totalDebt={}", userUuid, totalDebt);
         Student student = studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
         student.setDebt(totalDebt);
         studentRepository.save(student);
+        log.info(">>> Student debt updated: userUuid={}, totalDebt={}", userUuid, totalDebt);
     }
 
     private void validateStudentIdUniqueness(String studentId, Integer schoolYear, UUID currentUserUuid) {
@@ -191,6 +217,8 @@ public class StudentService {
         studentRepository.findByStudentIdAndSchoolYear(studentId, schoolYear)
                 .ifPresent(existingStudent -> {
                     if (currentUserUuid == null || !existingStudent.getId().equals(currentUserUuid)) {
+                        log.warn(">>> Student ID uniqueness validation failed: studentId={}, schoolYear={}", studentId,
+                                schoolYear);
                         throw new IllegalArgumentException(
                                 "Student with studentId '" + studentId + "' and schoolYear '" + schoolYear
                                         + "' already exists");
@@ -200,11 +228,13 @@ public class StudentService {
 
     private User buildStudentUser(String fullName, String phoneNumber, String fbLink, String email) {
         if (userRepository.existsByEmail(email)) {
+            log.warn(">>> Build student user rejected because email already exists: email={}", email);
             throw new IllegalArgumentException("User with email '" + email + "' already exists");
         }
 
         var studentRole = roleRepository.findByName(STUDENT_ROLE_NAME);
         if (studentRole == null) {
+            log.warn(">>> Build student user failed because STUDENT role does not exist");
             throw new IdInvalidException("Role with name '" + STUDENT_ROLE_NAME + "' does not exist");
         }
 
@@ -220,6 +250,7 @@ public class StudentService {
 
     @Transactional
     public ResStudentDTO registerStudent(ReqStudentRegisterDTO request) {
+        log.info(">>> Registering student: email={}, schoolYear={}", request.getEmail(), request.getSchoolYear());
         User user = buildStudentUser(request.getFullName(), request.getPhoneNumber(), request.getFbLink(),
                 request.getEmail());
         User savedUser = userRepository.save(user);
@@ -238,11 +269,16 @@ public class StudentService {
                 .grades(resolveGrades(request.getGradeIds()))
                 .build();
 
-        return convertToDTO(studentRepository.save(student));
+        Student savedStudent = studentRepository.save(student);
+        log.info(">>> Student registered successfully: userUuid={}, email={}", savedStudent.getId(),
+                savedStudent.getUser().getEmail());
+        return convertToDTO(savedStudent);
     }
 
     @Transactional
     public ResStudentDTO createStudentByManager(ReqManagerCreateStudentDTO request) {
+        log.info(">>> Creating student by manager: email={}, studentId={}, schoolYear={}", request.getEmail(),
+                request.getStudentId(), request.getSchoolYear());
         validateStudentIdUniqueness(request.getStudentId(), request.getSchoolYear(), null);
 
         User user = buildStudentUser(request.getFullName(), request.getPhoneNumber(), request.getFbLink(),
@@ -263,12 +299,17 @@ public class StudentService {
                 .grades(resolveGrades(request.getGradeIds()))
                 .build();
         Student savedStudent = studentRepository.save(student);
+        log.debug(">>> Triggering SID counter update after manager created student: userUuid={}, studentId={}, schoolYear={}",
+                savedStudent.getId(), savedStudent.getStudentId(), savedStudent.getSchoolYear());
         updateSidCountersIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
+        log.info(">>> Student created by manager successfully: userUuid={}, studentId={}", savedStudent.getId(),
+                savedStudent.getStudentId());
         return convertToDTO(savedStudent);
     }
 
     @Transactional(readOnly = true)
     public ResStudentDTO fetchStudentByUuid(UUID userUuid) {
+        log.debug(">>> Fetching student by userUuid={}", userUuid);
         Student student = studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
         return convertToDTO(student);
@@ -276,6 +317,7 @@ public class StudentService {
 
     @Transactional(readOnly = true)
     public ResStudentDTO fetchStudentByStudentIdAndSchoolYear(String studentId, Integer schoolYear) {
+        log.debug(">>> Fetching student by studentId={}, schoolYear={}", studentId, schoolYear);
         Student student = studentRepository.findByStudentIdAndSchoolYear(studentId, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Student with studentId " + studentId + " and schoolYear " + schoolYear + " does not exist"));
@@ -284,6 +326,8 @@ public class StudentService {
 
     @Transactional(readOnly = true)
     public ResultPaginationDTO fetchStudentsByStatus(StudentStatus studentStatus, Integer schoolYear, Pageable pageable) {
+        log.debug(">>> Fetching students by status: studentStatus={}, schoolYear={}, page={}, size={}", studentStatus,
+                schoolYear, pageable.getPageNumber() + 1, pageable.getPageSize());
         Specification<Student> spec = (root, query, cb) -> {
             var predicates = cb.conjunction();
             predicates = cb.and(predicates, cb.equal(root.get("studentStatus"), studentStatus));
@@ -307,11 +351,14 @@ public class StudentService {
                 .map(this::convertToDTO)
                 .toList());
 
+        log.debug(">>> Fetched students by status successfully: totalItems={}", meta.getTotalItems());
+
         return rs;
     }
 
     @Transactional
     public ResStudentDTO updateStudentByUuid(UUID userUuid, ReqManagerUpdateStudentDTO request) {
+        log.info(">>> Updating student by userUuid={}", userUuid);
         Student student = studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
         return updateStudent(student, request);
@@ -320,6 +367,7 @@ public class StudentService {
     @Transactional
     public ResStudentDTO updateStudentByStudentIdAndSchoolYear(String studentId, Integer schoolYear,
             ReqManagerUpdateStudentDTO request) {
+        log.info(">>> Updating student by studentId={}, schoolYear={}", studentId, schoolYear);
         Student student = studentRepository.findByStudentIdAndSchoolYear(studentId, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Student with studentId " + studentId + " and schoolYear " + schoolYear + " does not exist"));
@@ -327,6 +375,7 @@ public class StudentService {
     }
 
     private ResStudentDTO updateStudent(Student student, ReqManagerUpdateStudentDTO request) {
+        log.debug(">>> Applying student update: userUuid={}", student.getId());
         Integer nextSchoolYear = request.getSchoolYear() != null ? request.getSchoolYear() : student.getSchoolYear();
         String nextStudentId = request.getStudentId() != null ? request.getStudentId() : student.getStudentId();
         validateStudentIdUniqueness(nextStudentId, nextSchoolYear, student.getId());
@@ -343,6 +392,8 @@ public class StudentService {
         }
         if (request.getEmail() != null && !request.getEmail().equals(user.getEmail())) {
             if (userRepository.existsByEmail(request.getEmail())) {
+                log.warn(">>> Student update rejected because email already exists: userUuid={}, email={}",
+                        student.getId(), request.getEmail());
                 throw new IllegalArgumentException("User with email '" + request.getEmail() + "' already exists");
             }
             user.setEmail(request.getEmail());
@@ -375,7 +426,11 @@ public class StudentService {
 
         userRepository.save(user);
         Student savedStudent = studentRepository.save(student);
+        log.debug(">>> Triggering SID counter update after student update: userUuid={}, studentId={}, schoolYear={}",
+                savedStudent.getId(), savedStudent.getStudentId(), savedStudent.getSchoolYear());
         updateSidCountersIfNeeded(savedStudent.getStudentId(), savedStudent.getGrades(), savedStudent.getSchoolYear());
+        log.info(">>> Student updated successfully: userUuid={}, studentId={}", savedStudent.getId(),
+                savedStudent.getStudentId());
         return convertToDTO(savedStudent);
     }
 }

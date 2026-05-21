@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class LearningFileService {
+    private static final Logger log = LoggerFactory.getLogger(LearningFileService.class);
     private final LearningFileRepository learningFileRepository;
     private final GradeRepository gradeRepository;
     private final MaterialAccessService materialAccessService;
@@ -31,12 +34,14 @@ public class LearningFileService {
     }
 
     private Grade resolveGrade(Long gradeId) {
+        log.debug(">>> Resolving grade for learning file: gradeId={}", gradeId);
         return gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
     }
 
     private void validateDateRange(LocalDate validFrom, LocalDate validTo) {
         if (validTo.isBefore(validFrom)) {
+            log.warn(">>> Learning file date range validation failed: validFrom={}, validTo={}", validFrom, validTo);
             throw new IllegalArgumentException("validTo khong duoc nho hon validFrom");
         }
     }
@@ -63,6 +68,7 @@ public class LearningFileService {
 
     @Transactional
     public ResLearningFileDTO createLearningFile(ReqCreateLearningFileDTO request) {
+        log.info(">>> Creating learning file: gradeId={}, name={}", request.getGradeId(), request.getName());
         validateDateRange(request.getValidFrom(), request.getValidTo());
 
         LearningFile learningFile = LearningFile.builder()
@@ -74,16 +80,21 @@ public class LearningFileService {
                 .validFrom(request.getValidFrom())
                 .validTo(request.getValidTo())
                 .build();
-        return convertToDTO(learningFileRepository.save(learningFile));
+        LearningFile savedLearningFile = learningFileRepository.save(learningFile);
+        log.info(">>> Learning file created successfully: id={}, name={}", savedLearningFile.getId(),
+                savedLearningFile.getName());
+        return convertToDTO(savedLearningFile);
     }
 
     @Transactional(readOnly = true)
     public List<ResLearningFileDTO> fetchAllLearningFiles() {
+        log.debug(">>> Fetching all learning files");
         return learningFileRepository.findAll().stream().map(this::convertToDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public ResLearningFileDTO fetchLearningFileById(UUID id) {
+        log.debug(">>> Fetching learning file by id: id={}", id);
         LearningFile learningFile = learningFileRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Learning file with id " + id + " does not exist"));
         return convertToDTO(learningFile);
@@ -91,6 +102,7 @@ public class LearningFileService {
 
     @Transactional
     public ResLearningFileDTO updateLearningFile(UUID id, ReqUpdateLearningFileDTO request) {
+        log.info(">>> Updating learning file: id={}", id);
         LearningFile learningFile = learningFileRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Learning file with id " + id + " does not exist"));
 
@@ -116,19 +128,27 @@ public class LearningFileService {
         learningFile.setValidFrom(nextValidFrom);
         learningFile.setValidTo(nextValidTo);
 
-        return convertToDTO(learningFileRepository.save(learningFile));
+        LearningFile savedLearningFile = learningFileRepository.save(learningFile);
+        log.info(">>> Learning file updated successfully: id={}, name={}", savedLearningFile.getId(),
+                savedLearningFile.getName());
+        return convertToDTO(savedLearningFile);
     }
 
     @Transactional
     public void deleteLearningFile(UUID id) {
+        log.info(">>> Deleting learning file: id={}", id);
         LearningFile learningFile = learningFileRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Learning file with id " + id + " does not exist"));
         learningFileRepository.delete(learningFile);
+        log.info(">>> Learning file deleted successfully: id={}", id);
     }
 
     @Transactional(readOnly = true)
     public List<ResLearningFileDTO> fetchAvailableLearningFilesForStudent(UUID userUuid) {
+        log.info(">>> Fetching available learning files for student: userUuid={}", userUuid);
         MaterialAccessService.StudentMaterialAccess access = materialAccessService.resolveStudentMaterialAccess(userUuid);
+        log.debug(">>> Learning file material access resolved: userUuid={}, gradeCount={}, accessStartDate={}, accessEndDate={}",
+                userUuid, access.gradeIds().size(), access.accessStartDate(), access.accessEndDate());
         return learningFileRepository.findByGradeIdInAndValidFromLessThanEqualAndValidToGreaterThanEqualOrderByValidFromAsc(
                 access.gradeIds(), access.accessEndDate(), access.accessStartDate()).stream()
                 .map(this::convertToDTO)

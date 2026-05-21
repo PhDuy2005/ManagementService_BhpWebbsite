@@ -6,6 +6,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class TimetableTemplateService {
+    private static final Logger log = LoggerFactory.getLogger(TimetableTemplateService.class);
     private final TimetableTemplateRepository timetableTemplateRepository;
     private final GradeRepository gradeRepository;
     private final LessonTypeRepository lessonTypeRepository;
@@ -44,6 +47,7 @@ public class TimetableTemplateService {
     }
 
     private Grade resolveGrade(Long gradeId) {
+        log.debug(">>> Resolving grade for timetable template: gradeId={}", gradeId);
         return gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
     }
@@ -51,9 +55,12 @@ public class TimetableTemplateService {
     private List<TimetableTemplateItem> buildItems(TimetableTemplate timetableTemplate,
             List<ReqTimetableTemplateItemDTO> items) {
         if (items == null || items.isEmpty()) {
+            log.debug(">>> No timetable template items provided for templateId={}", timetableTemplate.getId());
             return new ArrayList<>();
         }
 
+        log.debug(">>> Building timetable template items: templateId={}, itemCount={}", timetableTemplate.getId(),
+                items.size());
         List<TimetableTemplateItem> results = new ArrayList<>();
         for (ReqTimetableTemplateItemDTO item : items) {
             LessonType lessonType = lessonTypeRepository.findById(item.getLessonTypeId())
@@ -105,6 +112,8 @@ public class TimetableTemplateService {
 
     @Transactional
     public ResTimetableTemplateDTO createTimetableTemplate(ReqCreateTimetableTemplateDTO request) {
+        log.info(">>> Creating timetable template: name={}, gradeId={}, schoolYear={}, active={}", request.getName(),
+                request.getGradeId(), request.getSchoolYear(), request.getActive());
         TimetableTemplate template = TimetableTemplate.builder()
                 .name(request.getName())
                 .grade(resolveGrade(request.getGradeId()))
@@ -113,11 +122,15 @@ public class TimetableTemplateService {
                 .active(request.getActive())
                 .build();
         template.setItems(buildItems(template, request.getItems()));
-        return convertToDTO(timetableTemplateRepository.save(template));
+        TimetableTemplate savedTemplate = timetableTemplateRepository.save(template);
+        log.info(">>> Timetable template created successfully: id={}, name={}", savedTemplate.getId(),
+                savedTemplate.getName());
+        return convertToDTO(savedTemplate);
     }
 
     @Transactional(readOnly = true)
     public List<ResTimetableTemplateDTO> fetchAllTimetableTemplates() {
+        log.debug(">>> Fetching all timetable templates");
         return timetableTemplateRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -125,18 +138,21 @@ public class TimetableTemplateService {
 
     @Transactional(readOnly = true)
     public ResTimetableTemplateDTO fetchTimetableTemplateById(UUID id) {
+        log.debug(">>> Fetching timetable template by id: id={}", id);
         TimetableTemplate template = timetableTemplateRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Timetable template with id " + id + " does not exist"));
         return convertToDTO(template);
     }
 
     public TimetableTemplate getTimetableTemplateEntity(UUID id) {
+        log.debug(">>> Fetching timetable template entity by id: id={}", id);
         return timetableTemplateRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Timetable template with id " + id + " does not exist"));
     }
 
     @Transactional(readOnly = true)
     public ResTimetableTemplateDTO fetchCurrentTimetableTemplateByGradeId(Long gradeId) {
+        log.debug(">>> Fetching current timetable template by gradeId: gradeId={}", gradeId);
         resolveGrade(gradeId);
         TimetableTemplate template = timetableTemplateRepository
                 .findFirstByGradeIdAndActiveTrueAndApplyFromLessThanEqualOrderByApplyFromDescSchoolYearDesc(
@@ -148,6 +164,7 @@ public class TimetableTemplateService {
 
     @Transactional(readOnly = true)
     public ResTimetableTemplateDTO fetchCurrentTimetableTemplateByGradeName(String gradeName) {
+        log.debug(">>> Fetching current timetable template by gradeName: gradeName={}", gradeName);
         gradeRepository.findByName(gradeName)
                 .orElseThrow(() -> new IdInvalidException("Grade with name " + gradeName + " does not exist"));
 
@@ -162,6 +179,8 @@ public class TimetableTemplateService {
     @Transactional(readOnly = true)
     public List<ResStudentTimetableTemplateDTO> fetchCurrentTimetableTemplatesForCurrentStudent() {
         List<ResLoginDTO.GradeAccess> currentStudentGrades = SecurityUtil.getCurrentUserGradeAccessesFromToken();
+        log.debug(">>> Fetching current timetable templates for current student: gradeCount={}",
+                currentStudentGrades.size());
 
         return currentStudentGrades.stream()
                 .sorted(Comparator.comparing(ResLoginDTO.GradeAccess::getGradeId))
@@ -180,6 +199,7 @@ public class TimetableTemplateService {
 
     @Transactional
     public ResTimetableTemplateDTO updateTimetableTemplate(UUID id, ReqUpdateTimetableTemplateDTO request) {
+        log.info(">>> Updating timetable template: id={}", id);
         TimetableTemplate template = timetableTemplateRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Timetable template with id " + id + " does not exist"));
 
@@ -199,20 +219,27 @@ public class TimetableTemplateService {
             template.setActive(request.getActive());
         }
         if (request.getItems() != null) {
+            log.debug(">>> Replacing timetable template items: id={}, itemCount={}", id, request.getItems().size());
             template.getItems().clear();
             template.getItems().addAll(buildItems(template, request.getItems()));
         }
 
-        return convertToDTO(timetableTemplateRepository.save(template));
+        TimetableTemplate savedTemplate = timetableTemplateRepository.save(template);
+        log.info(">>> Timetable template updated successfully: id={}, name={}", savedTemplate.getId(),
+                savedTemplate.getName());
+        return convertToDTO(savedTemplate);
     }
 
     @Transactional
     public void deleteTimetableTemplate(UUID id) {
+        log.info(">>> Deleting timetable template: id={}", id);
         TimetableTemplate template = timetableTemplateRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Timetable template with id " + id + " does not exist"));
         if (periodRepository.countByTimetableTemplateId(id) > 0) {
+            log.warn(">>> Delete timetable template rejected because it is already assigned to period: id={}", id);
             throw new IllegalArgumentException("Khong the xoa timetable template da duoc gan cho period");
         }
         timetableTemplateRepository.delete(template);
+        log.info(">>> Timetable template deleted successfully: id={}", id);
     }
 }

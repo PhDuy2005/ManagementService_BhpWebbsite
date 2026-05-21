@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class OnlineLectureService {
+    private static final Logger log = LoggerFactory.getLogger(OnlineLectureService.class);
     private final OnlineLectureRepository onlineLectureRepository;
     private final StudyWeekRepository studyWeekRepository;
     private final GradeRepository gradeRepository;
@@ -36,17 +39,20 @@ public class OnlineLectureService {
     }
 
     private StudyWeek resolveStudyWeek(UUID studyWeekId) {
+        log.debug(">>> Resolving study week for online lecture: studyWeekId={}", studyWeekId);
         return studyWeekRepository.findById(studyWeekId)
                 .orElseThrow(() -> new IdInvalidException("Study week with id " + studyWeekId + " does not exist"));
     }
 
     private Grade resolveGrade(Long gradeId) {
+        log.debug(">>> Resolving grade for online lecture: gradeId={}", gradeId);
         return gradeRepository.findById(gradeId)
                 .orElseThrow(() -> new IdInvalidException("Grade with id " + gradeId + " does not exist"));
     }
 
     private void validateDateRange(LocalDate validFrom, LocalDate validTo) {
         if (validTo.isBefore(validFrom)) {
+            log.warn(">>> Online lecture date range validation failed: validFrom={}, validTo={}", validFrom, validTo);
             throw new IllegalArgumentException("validTo khong duoc nho hon validFrom");
         }
     }
@@ -83,6 +89,8 @@ public class OnlineLectureService {
 
     @Transactional
     public ResOnlineLectureDTO createOnlineLecture(ReqCreateOnlineLectureDTO request) {
+        log.info(">>> Creating online lecture: studyWeekId={}, gradeId={}, name={}", request.getStudyWeekId(),
+                request.getGradeId(), request.getName());
         validateDateRange(request.getValidFrom(), request.getValidTo());
 
         OnlineLecture onlineLecture = OnlineLecture.builder()
@@ -94,16 +102,21 @@ public class OnlineLectureService {
                 .validFrom(request.getValidFrom())
                 .validTo(request.getValidTo())
                 .build();
-        return convertToDTO(onlineLectureRepository.save(onlineLecture));
+        OnlineLecture savedOnlineLecture = onlineLectureRepository.save(onlineLecture);
+        log.info(">>> Online lecture created successfully: id={}, name={}", savedOnlineLecture.getId(),
+                savedOnlineLecture.getName());
+        return convertToDTO(savedOnlineLecture);
     }
 
     @Transactional(readOnly = true)
     public List<ResOnlineLectureDTO> fetchAllOnlineLectures() {
+        log.debug(">>> Fetching all online lectures");
         return onlineLectureRepository.findAll().stream().map(this::convertToDTO).toList();
     }
 
     @Transactional(readOnly = true)
     public ResOnlineLectureDTO fetchOnlineLectureById(UUID id) {
+        log.debug(">>> Fetching online lecture by id: id={}", id);
         OnlineLecture onlineLecture = onlineLectureRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Online lecture with id " + id + " does not exist"));
         return convertToDTO(onlineLecture);
@@ -111,6 +124,7 @@ public class OnlineLectureService {
 
     @Transactional
     public ResOnlineLectureDTO updateOnlineLecture(UUID id, ReqUpdateOnlineLectureDTO request) {
+        log.info(">>> Updating online lecture: id={}", id);
         OnlineLecture onlineLecture = onlineLectureRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Online lecture with id " + id + " does not exist"));
 
@@ -136,19 +150,27 @@ public class OnlineLectureService {
         onlineLecture.setValidFrom(nextValidFrom);
         onlineLecture.setValidTo(nextValidTo);
 
-        return convertToDTO(onlineLectureRepository.save(onlineLecture));
+        OnlineLecture savedOnlineLecture = onlineLectureRepository.save(onlineLecture);
+        log.info(">>> Online lecture updated successfully: id={}, name={}", savedOnlineLecture.getId(),
+                savedOnlineLecture.getName());
+        return convertToDTO(savedOnlineLecture);
     }
 
     @Transactional
     public void deleteOnlineLecture(UUID id) {
+        log.info(">>> Deleting online lecture: id={}", id);
         OnlineLecture onlineLecture = onlineLectureRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Online lecture with id " + id + " does not exist"));
         onlineLectureRepository.delete(onlineLecture);
+        log.info(">>> Online lecture deleted successfully: id={}", id);
     }
 
     @Transactional(readOnly = true)
     public List<ResOnlineLectureDTO> fetchAvailableOnlineLecturesForStudent(UUID userUuid) {
+        log.info(">>> Fetching available online lectures for student: userUuid={}", userUuid);
         MaterialAccessService.StudentMaterialAccess access = materialAccessService.resolveStudentMaterialAccess(userUuid);
+        log.debug(">>> Online lecture material access resolved: userUuid={}, gradeCount={}, accessStartDate={}, accessEndDate={}",
+                userUuid, access.gradeIds().size(), access.accessStartDate(), access.accessEndDate());
         return onlineLectureRepository.findByGradeIdInAndValidFromLessThanEqualAndValidToGreaterThanEqualOrderByValidFromAsc(
                 access.gradeIds(), access.accessEndDate(), access.accessStartDate()).stream()
                 .map(this::convertToDTO)

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
 @Service
 public class AttendanceService {
+    private static final Logger log = LoggerFactory.getLogger(AttendanceService.class);
     private final AttendanceRepository attendanceRepository;
     private final StudentRepository studentRepository;
     private final LessonRepository lessonRepository;
@@ -50,11 +53,13 @@ public class AttendanceService {
     }
 
     private Student resolveStudent(UUID userUuid) {
+        log.debug(">>> Resolving student for attendance: userUuid={}", userUuid);
         return studentRepository.findById(userUuid)
                 .orElseThrow(() -> new IdInvalidException("Student with user_uuid " + userUuid + " does not exist"));
     }
 
     private Lesson resolveLesson(UUID lessonUuid) {
+        log.debug(">>> Resolving lesson for attendance: lessonUuid={}", lessonUuid);
         return lessonRepository.findById(lessonUuid)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + lessonUuid + " does not exist"));
     }
@@ -63,6 +68,8 @@ public class AttendanceService {
         attendanceRepository.findByStudentIdAndLessonId(studentId, lessonId)
                 .ifPresent(existingAttendance -> {
                     if (attendanceId == null || !existingAttendance.getId().equals(attendanceId)) {
+                        log.warn(">>> Attendance uniqueness validation failed: existingAttendanceId={}, studentId={}, lessonId={}",
+                                existingAttendance.getId(), studentId, lessonId);
                         throw new IllegalArgumentException("Hoc sinh da duoc diem danh cho lesson nay");
                     }
                 });
@@ -72,12 +79,15 @@ public class AttendanceService {
         Integer schoolYear = lesson.getStudyWeek().getSchoolYear();
         Integer weekNumber = lesson.getStudyWeek().getWeekNumber();
 
-        return periodRepository.findByStudentIdAndSchoolYear(student.getId(), schoolYear).stream()
+        List<Period> applicablePeriods = periodRepository.findByStudentIdAndSchoolYear(student.getId(), schoolYear).stream()
                 .filter(period -> period.getGrade().getId().equals(lesson.getGrade().getId()))
                 .filter(period -> weekNumber >= period.getPeriodStartWeek()
                         && weekNumber < period.getPeriodStartWeek() + period.getNumberOfWeek())
                 .filter(period -> isLessonTypeAllowedForPeriod(period, lesson.getLessonType()))
                 .toList();
+        log.debug(">>> Resolved applicable periods for attendance: studentId={}, lessonId={}, periodCount={}",
+                student.getId(), lesson.getId(), applicablePeriods.size());
+        return applicablePeriods;
     }
 
     private boolean isLessonTypeAllowedForPeriod(Period period, LessonType lessonType) {
@@ -99,6 +109,8 @@ public class AttendanceService {
 
     private void validateAttendanceBusiness(Student student, Lesson lesson) {
         if (resolveApplicablePeriods(student, lesson).isEmpty()) {
+            log.warn(">>> Attendance business validation failed because no applicable period was found: studentId={}, lessonId={}",
+                    student.getId(), lesson.getId());
             throw new IllegalArgumentException(
                     "Hoc sinh khong co period hop le cho lesson nay trong study week tuong ung");
         }
@@ -176,6 +188,8 @@ public class AttendanceService {
             }
         }
 
+        log.debug(">>> Resolved required lesson types for week: studentId={}, schoolYear={}, weekNumber={}, lessonTypeCount={}",
+                student.getId(), schoolYear, weekNumber, requiredLessonTypes.size());
         return requiredLessonTypes;
     }
 
@@ -240,20 +254,26 @@ public class AttendanceService {
     private List<StudyWeek> resolveStudyWeeksForSummary(Student student, Integer schoolYear, Integer fromWeekNumber,
             Integer toWeekNumber) {
         if (fromWeekNumber != null && toWeekNumber != null && fromWeekNumber > toWeekNumber) {
+            log.warn(">>> Weekly attendance summary range validation failed: studentId={}, schoolYear={}, fromWeekNumber={}, toWeekNumber={}",
+                    student.getId(), schoolYear, fromWeekNumber, toWeekNumber);
             throw new IllegalArgumentException("fromWeekNumber khong duoc lon hon toWeekNumber");
         }
 
-        return studyWeekRepository.findAll().stream()
+        List<StudyWeek> studyWeeks = studyWeekRepository.findAll().stream()
                 .filter(studyWeek -> studyWeek.getSchoolYear().equals(schoolYear))
                 .filter(studyWeek -> fromWeekNumber == null || studyWeek.getWeekNumber() >= fromWeekNumber)
                 .filter(studyWeek -> toWeekNumber == null || studyWeek.getWeekNumber() <= toWeekNumber)
                 .filter(studyWeek -> !resolveRequiredLessonTypesForWeek(student, schoolYear, studyWeek.getWeekNumber()).isEmpty())
                 .sorted(Comparator.comparing(StudyWeek::getWeekNumber))
                 .toList();
+        log.debug(">>> Resolved study weeks for attendance summary: studentId={}, schoolYear={}, fromWeekNumber={}, toWeekNumber={}, studyWeekCount={}",
+                student.getId(), schoolYear, fromWeekNumber, toWeekNumber, studyWeeks.size());
+        return studyWeeks;
     }
 
     @Transactional
     public ResAttendanceDTO createAttendance(ReqCreateAttendanceDTO request) {
+        log.info(">>> Creating attendance: userUuid={}, lessonUuid={}", request.getUserUuid(), request.getLessonUuid());
         Student student = resolveStudent(request.getUserUuid());
         Lesson lesson = resolveLesson(request.getLessonUuid());
         validateUniqueAttendance(null, student.getId(), lesson.getId());
@@ -265,11 +285,15 @@ public class AttendanceService {
                 .attendanceTime(request.getAttendanceTime() != null ? request.getAttendanceTime() : LocalDateTime.now())
                 .build();
 
-        return convertToDTO(attendanceRepository.save(attendance));
+        Attendance savedAttendance = attendanceRepository.save(attendance);
+        log.info(">>> Attendance created successfully: id={}, studentId={}, lessonId={}", savedAttendance.getId(),
+                savedAttendance.getStudent().getId(), savedAttendance.getLesson().getId());
+        return convertToDTO(savedAttendance);
     }
 
     @Transactional(readOnly = true)
     public List<ResAttendanceDTO> fetchAllAttendances() {
+        log.debug(">>> Fetching all attendances");
         return attendanceRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
@@ -277,6 +301,7 @@ public class AttendanceService {
 
     @Transactional(readOnly = true)
     public ResAttendanceDTO fetchAttendanceById(UUID id) {
+        log.debug(">>> Fetching attendance by id: id={}", id);
         Attendance attendance = attendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Attendance with id " + id + " does not exist"));
         return convertToDTO(attendance);
@@ -284,6 +309,7 @@ public class AttendanceService {
 
     @Transactional
     public ResAttendanceDTO updateAttendance(UUID id, ReqUpdateAttendanceDTO request) {
+        log.info(">>> Updating attendance: id={}", id);
         Attendance attendance = attendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Attendance with id " + id + " does not exist"));
 
@@ -299,19 +325,26 @@ public class AttendanceService {
         attendance.setLesson(lesson);
         attendance.setAttendanceTime(attendanceTime);
 
-        return convertToDTO(attendanceRepository.save(attendance));
+        Attendance savedAttendance = attendanceRepository.save(attendance);
+        log.info(">>> Attendance updated successfully: id={}, studentId={}, lessonId={}", savedAttendance.getId(),
+                savedAttendance.getStudent().getId(), savedAttendance.getLesson().getId());
+        return convertToDTO(savedAttendance);
     }
 
     @Transactional
     public void deleteAttendance(UUID id) {
+        log.info(">>> Deleting attendance: id={}", id);
         Attendance attendance = attendanceRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Attendance with id " + id + " does not exist"));
         attendanceRepository.delete(attendance);
+        log.info(">>> Attendance deleted successfully: id={}", id);
     }
 
     @Transactional(readOnly = true)
     public List<ResAttendanceWeeklySummaryDTO> fetchWeeklyAttendanceSummary(UUID userUuid, Integer schoolYear,
             Integer weekNumber) {
+        log.info(">>> Fetching weekly attendance summary for student: userUuid={}, schoolYear={}, weekNumber={}",
+                userUuid, schoolYear, weekNumber);
         Student student = resolveStudent(userUuid);
         List<Attendance> schoolYearAttendances = attendanceRepository.findByStudentIdAndLessonStudyWeekSchoolYear(userUuid,
                 schoolYear);
@@ -325,6 +358,8 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public List<ResAttendanceWeeklySummaryDTO> fetchWeeklyAttendanceSummaryByRange(UUID userUuid, Integer schoolYear,
             Integer fromWeekNumber, Integer toWeekNumber) {
+        log.info(">>> Fetching weekly attendance summary by range for student: userUuid={}, schoolYear={}, fromWeekNumber={}, toWeekNumber={}",
+                userUuid, schoolYear, fromWeekNumber, toWeekNumber);
         Student student = resolveStudent(userUuid);
         List<Attendance> schoolYearAttendances = attendanceRepository.findByStudentIdAndLessonStudyWeekSchoolYear(userUuid,
                 schoolYear);
@@ -336,18 +371,23 @@ public class AttendanceService {
     }
 
     private List<Student> resolveStudentsForWeeklySummary(Long gradeId) {
-        return studentRepository.findAll().stream()
+        List<Student> students = studentRepository.findAll().stream()
                 .filter(student -> gradeId == null
                         || (student.getGrades() != null
                                 && student.getGrades().stream().anyMatch(grade -> grade.getId().equals(gradeId))))
                 .sorted(Comparator.comparing((Student student) -> student.getStudentId() == null ? "" : student.getStudentId())
                         .thenComparing(student -> student.getUser().getFullName()))
                 .toList();
+        log.debug(">>> Resolved students for weekly attendance summary: gradeId={}, studentCount={}", gradeId,
+                students.size());
+        return students;
     }
 
     @Transactional(readOnly = true)
     public List<ResAttendanceWeeklySummaryDTO> fetchWeeklySummaryForAllStudents(Integer schoolYear,
             Integer weekNumber, Long gradeId) {
+        log.info(">>> Fetching weekly attendance summary for all students: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         StudyWeek studyWeek = studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear
@@ -363,6 +403,8 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public List<ResAttendanceWeeklySummaryDTO> fetchWeeklyAbsentOnlySummaryForAllStudents(Integer schoolYear,
             Integer weekNumber, Long gradeId) {
+        log.info(">>> Fetching weekly absent-only attendance summary for all students: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         return fetchWeeklySummaryForAllStudents(schoolYear, weekNumber, gradeId).stream()
                 .filter(summary -> summary.getAbsentLessonTypes() != null && summary.getAbsentLessonTypes() > 0)
                 .toList();
@@ -371,6 +413,8 @@ public class AttendanceService {
     @Transactional(readOnly = true)
     public ResAttendanceWeeklyLessonGroupedDTO fetchWeeklyLessonGroupedSummary(Integer schoolYear, Integer weekNumber,
             Long gradeId) {
+        log.info(">>> Fetching weekly lesson-grouped attendance summary: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
         StudyWeek studyWeek = studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear

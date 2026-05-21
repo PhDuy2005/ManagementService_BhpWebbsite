@@ -3,6 +3,8 @@ package com.DoAn1.ManagementService.service;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -26,6 +28,8 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 @Service
 @Validated
 public class UserService {
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -83,21 +87,25 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User handleFindByEmail(String email) {
+        log.debug(">>> Finding user by email: {}", email);
         return userRepository.findByEmail(email).orElse(null);
     }
 
     @Transactional(readOnly = true)
     public User handleFindByUsername(String username) {
+        log.debug(">>> Finding user by username(email): {}", username);
         return userRepository.findByEmail(username).orElse(null);
     }
 
     @Transactional(readOnly = true)
     public User handleFindByEmailAndRefreshToken(String email, String refreshToken) {
+        log.debug(">>> Finding user by email and refresh token: email={}", email);
         return userRepository.findByEmailAndRefreshToken(email, refreshToken).orElse(null);
     }
 
     @Transactional(readOnly = true)
     public ResUserDTO handleFetchUserById(UUID id) {
+        log.debug(">>> Fetching user detail by id: {}", id);
         User user = userRepository.findById(id).orElse(null);
         return convertToDTO(user);
     }
@@ -108,7 +116,9 @@ public class UserService {
 
     @Transactional
     public ResUserDTO createUser(ReqCreateUserDTO request) {
+        log.info(">>> Creating user: email={}, roleId={}", request.getEmail(), request.getRoleId());
         if (userRepository.existsByEmail(request.getEmail())) {
+            log.warn(">>> Create user rejected because email already exists: {}", request.getEmail());
             throw new IllegalArgumentException("User with email '" + request.getEmail() + "' already exists");
         }
 
@@ -124,17 +134,22 @@ public class UserService {
                 .role(role)
                 .build();
 
-        return convertToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        log.info(">>> User created successfully: userId={}, email={}", savedUser.getId(), savedUser.getEmail());
+        return convertToDTO(savedUser);
     }
 
     @Transactional
     public ResUserDTO updateUser(ReqUpdateUserDTO request) {
+        log.info(">>> Updating user: userId={}", request.getId());
         User user = userRepository.findById(request.getId())
                 .orElseThrow(() -> new IdInvalidException("User with id " + request.getId() + " does not exist"));
 
         if (request.getEmail() != null
                 && !request.getEmail().equals(user.getEmail())
                 && userRepository.existsByEmail(request.getEmail())) {
+            log.warn(">>> Update user rejected because new email already exists: userId={}, newEmail={}",
+                    request.getId(), request.getEmail());
             throw new IllegalArgumentException("User with email '" + request.getEmail() + "' already exists");
         }
 
@@ -159,11 +174,15 @@ public class UserService {
             user.setRole(role);
         }
 
-        return convertToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        log.info(">>> User updated successfully: userId={}, email={}", savedUser.getId(), savedUser.getEmail());
+        return convertToDTO(savedUser);
     }
 
     @Transactional(readOnly = true)
     public ResultPaginationDTO handleGetAllUsers(Specification<User> spec, Pageable pageable) {
+        log.debug(">>> Fetching users with pagination: page={}, size={}", pageable.getPageNumber() + 1,
+                pageable.getPageSize());
         Page<User> pageUsers = userRepository.findAll(spec, pageable);
         ResultPaginationDTO rs = new ResultPaginationDTO();
         ResultPaginationDTO.Meta meta = new ResultPaginationDTO.Meta();
@@ -180,31 +199,40 @@ public class UserService {
                 .toList();
         rs.setResult(userDTOs);
 
+        log.debug(">>> Fetched users successfully: page={}, size={}, totalItems={}",
+                meta.getPage(), meta.getPageSize(), meta.getTotalItems());
+
         return rs;
     }
 
     @Transactional
     public void updateUserRefreshToken(String refreshToken, String email) {
+        log.debug(">>> Updating refresh token for user email={}", email);
         User user = userRepository.findByEmail(email).orElse(null);
         if (user != null) {
             user.setRefreshToken(refreshToken);
             userRepository.save(user);
+            log.debug(">>> Refresh token updated for userId={}", user.getId());
         }
     }
 
     @Transactional
     public void handleLogOutUser(String email) {
+        log.info(">>> Logging out user by email={}", email);
         User user = userRepository.findByEmail(email).orElse(null);
         if (user != null) {
             user.setRefreshToken(null);
             userRepository.save(user);
+            log.info(">>> User logout persisted successfully: userId={}", user.getId());
         }
     }
 
     @Transactional
     public void deleteUser(UUID id) {
+        log.info(">>> Deleting user: userId={}", id);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("User with id " + id + " does not exist"));
         userRepository.deleteById(id);
+        log.info(">>> User deleted successfully: userId={}, email={}", user.getId(), user.getEmail());
     }
 }
