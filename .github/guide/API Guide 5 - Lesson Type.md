@@ -31,7 +31,7 @@ Ví dụ dữ liệu đang dùng trong hệ thống:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/lesson-types`
+- Base path của module: `/api/v1/lesson-types`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang
 
@@ -64,7 +64,7 @@ Ví dụ dữ liệu đang dùng trong hệ thống:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/management/v1/lesson-types`
+### 5.1 GET `/api/v1/lesson-types`
 
 #### Mục đích
 Lấy toàn bộ danh sách `LessonType`.
@@ -114,7 +114,7 @@ Nhận request -> truy vấn toàn bộ bảng `LESSON_TYPE` -> map sang `ResLes
 
 ---
 
-### 5.2 GET `/api/management/v1/lesson-types/{id}`
+### 5.2 GET `/api/v1/lesson-types/{id}`
 
 #### Mục đích
 Lấy chi tiết một `LessonType` theo `UUID`.
@@ -139,7 +139,7 @@ Nhận `lessonTypeUuid` -> tìm lesson type trong DB theo id -> map sang `ResLes
 
 ---
 
-### 5.3 POST `/api/management/v1/lesson-types`
+### 5.3 POST `/api/v1/lesson-types`
 
 #### Mục đích
 Tạo mới một `LessonType`.
@@ -179,7 +179,7 @@ Tạo lesson type -> validate request body -> kiểm tra tên lesson type đã t
 
 ---
 
-### 5.4 PUT `/api/management/v1/lesson-types/{id}`
+### 5.4 PUT `/api/v1/lesson-types/{id}`
 
 #### Mục đích
 Cập nhật một `LessonType`.
@@ -224,7 +224,7 @@ Cập nhật lesson type -> tìm lesson type hiện tại theo id -> validate re
 
 ---
 
-### 5.5 DELETE `/api/management/v1/lesson-types/{id}`
+### 5.5 DELETE `/api/v1/lesson-types/{id}`
 
 #### Mục đích
 Xóa một `LessonType`.
@@ -276,7 +276,7 @@ Frontend có thể kỳ vọng môi trường mới khởi tạo DB sẽ có s�
 
 ### 7.1 Dùng làm danh mục nền
 
-1. Gọi `GET /api/management/v1/lesson-types`
+1. Gọi `GET /api/v1/lesson-types`
 2. Dùng danh sách này để render:
    - cấu hình `Period Setting`
    - cấu hình `Timetable Template`
@@ -285,20 +285,20 @@ Frontend có thể kỳ vọng môi trường mới khởi tạo DB sẽ có s�
 ### 7.2 Màn hình CRUD lesson type
 
 1. Danh sách:
-   - gọi `GET /api/management/v1/lesson-types`
+   - gọi `GET /api/v1/lesson-types`
 2. Tạo:
-   - gọi `POST /api/management/v1/lesson-types`
+   - gọi `POST /api/v1/lesson-types`
 3. Cập nhật:
-   - gọi `PUT /api/management/v1/lesson-types/{id}`
+   - gọi `PUT /api/v1/lesson-types/{id}`
 4. Xóa:
-   - gọi `DELETE /api/management/v1/lesson-types/{id}`
+   - gọi `DELETE /api/v1/lesson-types/{id}`
 
 ## 8. Danh sách endpoint tóm tắt
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/lesson-types` | Lấy danh sách lesson type |
-| GET | `/api/management/v1/lesson-types/{id}` | Lấy chi tiết lesson type |
-| POST | `/api/management/v1/lesson-types` | Tạo lesson type |
-| PUT | `/api/management/v1/lesson-types/{id}` | Cập nhật lesson type |
-| DELETE | `/api/management/v1/lesson-types/{id}` | Xóa lesson type |
+| GET | `/api/v1/lesson-types` | Lấy danh sách lesson type |
+| GET | `/api/v1/lesson-types/{id}` | Lấy chi tiết lesson type |
+| POST | `/api/v1/lesson-types` | Tạo lesson type |
+| PUT | `/api/v1/lesson-types/{id}` | Cập nhật lesson type |
+| DELETE | `/api/v1/lesson-types/{id}` | Xóa lesson type |

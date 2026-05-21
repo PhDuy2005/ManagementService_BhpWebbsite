@@ -40,7 +40,7 @@ Backend hiểu `template hiện hành` là:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/timetable-templates`
+- Base path của module: `/api/v1/timetable-templates`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang
 - Có liên quan trực tiếp tới:
@@ -133,7 +133,7 @@ Backend hiểu `template hiện hành` là:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/management/v1/timetable-templates`
+### 5.1 GET `/api/v1/timetable-templates`
 
 #### Mục đích
 
@@ -157,7 +157,7 @@ Nhận request -> truy vấn toàn bộ bảng `TIMETABLE_TEMPLATE` -> map từn
 
 ---
 
-### 5.2 GET `/api/management/v1/timetable-templates/{id}`
+### 5.2 GET `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
 
@@ -183,7 +183,7 @@ Nhận `timetableTemplateUuid` -> tìm template trong DB theo id -> map sang `Re
 
 ---
 
-### 5.3 GET `/api/management/v1/timetable-templates/grade-id/{gradeId}`
+### 5.3 GET `/api/v1/timetable-templates/grade-id/{gradeId}`
 
 #### Mục đích
 
@@ -197,7 +197,7 @@ Path variable:
 Ví dụ:
 
 ```http
-GET /api/management/v1/timetable-templates/grade-id/3
+GET /api/v1/timetable-templates/grade-id/3
 ```
 
 #### Output format
@@ -220,7 +220,7 @@ Nhận `gradeId` -> kiểm tra `Grade` có tồn tại không -> truy vấn temp
 
 ---
 
-### 5.4 GET `/api/management/v1/timetable-templates/grade-name/{gradeName}`
+### 5.4 GET `/api/v1/timetable-templates/grade-name/{gradeName}`
 
 #### Mục đích
 
@@ -234,7 +234,7 @@ Path variable:
 Ví dụ:
 
 ```http
-GET /api/management/v1/timetable-templates/grade-name/K12
+GET /api/v1/timetable-templates/grade-name/K12
 ```
 
 #### Output format
@@ -257,7 +257,7 @@ Nhận `gradeName` -> kiểm tra `Grade` có tồn tại theo tên không -> tru
 
 ---
 
-### 5.5 GET `/api/management/v1/timetable-templates/student/me`
+### 5.5 GET `/api/v1/timetable-templates/student/me`
 
 #### Mục đích
 
@@ -323,7 +323,7 @@ Nhận `access token` hiện tại -> dùng `SecurityUtil` đọc claim `grades`
 
 ---
 
-### 5.6 POST `/api/management/v1/timetable-templates`
+### 5.6 POST `/api/v1/timetable-templates`
 
 #### Mục đích
 
@@ -408,7 +408,7 @@ Tạo timetable template -> validate request body -> kiểm tra `gradeId` tồn 
 
 ---
 
-### 5.7 PUT `/api/management/v1/timetable-templates/{id}`
+### 5.7 PUT `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
 
@@ -476,7 +476,7 @@ Cập nhật timetable template -> tìm template hiện tại theo id -> update 
 
 ---
 
-### 5.8 DELETE `/api/management/v1/timetable-templates/{id}`
+### 5.8 DELETE `/api/v1/timetable-templates/{id}`
 
 #### Mục đích
 
@@ -541,23 +541,23 @@ Kết quả:
 
 ### 7.1 Tạo template lịch tuần
 
-1. Gọi `GET /api/management/v1/grades`
-2. Gọi `GET /api/management/v1/lesson-types`
+1. Gọi `GET /api/v1/grades`
+2. Gọi `GET /api/v1/lesson-types`
 3. Người dùng chọn grade, năm học, ngày áp dụng
 4. Thêm các item theo thứ, giờ, lesson type
-5. Gửi `POST /api/management/v1/timetable-templates`
+5. Gửi `POST /api/v1/timetable-templates`
 
 ### 7.2 Cập nhật template lịch tuần
 
-1. Gọi `GET /api/management/v1/timetable-templates/{id}`
+1. Gọi `GET /api/v1/timetable-templates/{id}`
 2. Hiển thị danh sách item
 3. Nếu sửa items, gửi lại toàn bộ danh sách mới
-4. Gọi `PUT /api/management/v1/timetable-templates/{id}`
+4. Gọi `PUT /api/v1/timetable-templates/{id}`
 
 ### 7.3 Màn hình học sinh xem lịch tuần theo grade đang học
 
 1. Frontend giữ `access_token` hiện tại
-2. Gọi `GET /api/management/v1/timetable-templates/student/me`
+2. Gọi `GET /api/v1/timetable-templates/student/me`
 3. Nhận về danh sách grade mà học sinh đang học, kèm template hiện hành của từng grade
 4. Hiển thị theo từng grade:
    - tên grade
@@ -568,11 +568,11 @@ Kết quả:
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/timetable-templates` | Lấy danh sách timetable template |
-| GET | `/api/management/v1/timetable-templates/{id}` | Lấy chi tiết timetable template |
-| GET | `/api/management/v1/timetable-templates/grade-id/{gradeId}` | Lấy template hiện hành theo grade id |
-| GET | `/api/management/v1/timetable-templates/grade-name/{gradeName}` | Lấy template hiện hành theo grade name |
-| GET | `/api/management/v1/timetable-templates/student/me` | Lấy template hiện hành theo các grade của học sinh hiện tại |
-| POST | `/api/management/v1/timetable-templates` | Tạo timetable template |
-| PUT | `/api/management/v1/timetable-templates/{id}` | Cập nhật timetable template |
-| DELETE | `/api/management/v1/timetable-templates/{id}` | Xóa timetable template |
+| GET | `/api/v1/timetable-templates` | Lấy danh sách timetable template |
+| GET | `/api/v1/timetable-templates/{id}` | Lấy chi tiết timetable template |
+| GET | `/api/v1/timetable-templates/grade-id/{gradeId}` | Lấy template hiện hành theo grade id |
+| GET | `/api/v1/timetable-templates/grade-name/{gradeName}` | Lấy template hiện hành theo grade name |
+| GET | `/api/v1/timetable-templates/student/me` | Lấy template hiện hành theo các grade của học sinh hiện tại |
+| POST | `/api/v1/timetable-templates` | Tạo timetable template |
+| PUT | `/api/v1/timetable-templates/{id}` | Cập nhật timetable template |
+| DELETE | `/api/v1/timetable-templates/{id}` | Xóa timetable template |

@@ -20,10 +20,10 @@ Các giá trị đang dùng phổ biến:
 
 ## 2. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/grades`
+- Base path của module: `/api/v1/grades`
 - Response thành công được bọc theo `RestResponse`
 - Module này không phân trang, danh sách trả về toàn bộ
-- `GET /api/management/v1/grades` hiện không còn trả về `List<ResGradeDTO>` trực tiếp, mà trả về object tổng hợp có:
+- `GET /api/v1/grades` hiện không còn trả về `List<ResGradeDTO>` trực tiếp, mà trả về object tổng hợp có:
   - `totalActiveStudents`
   - `grades`
 
@@ -79,7 +79,7 @@ Các giá trị đang dùng phổ biến:
 
 ## 4. Danh sách API
 
-### 4.1 GET `/api/management/v1/grades`
+### 4.1 GET `/api/v1/grades`
 
 #### Mục đích
 
@@ -148,7 +148,7 @@ Nhận request -> truy vấn toàn bộ bảng `GRADE` -> đếm tổng số h�
 
 ---
 
-### 4.2 GET `/api/management/v1/grades/{id}`
+### 4.2 GET `/api/v1/grades/{id}`
 
 #### Mục đích
 
@@ -162,7 +162,7 @@ Path variable:
 Ví dụ:
 
 ```http
-GET /api/management/v1/grades/1
+GET /api/v1/grades/1
 ```
 
 #### Output format
@@ -191,7 +191,7 @@ Nhận `gradeId` -> tìm grade trong DB theo id -> tính thêm `studentsInPeriod
 
 ---
 
-### 4.3 POST `/api/management/v1/grades`
+### 4.3 POST `/api/v1/grades`
 
 #### Mục đích
 
@@ -239,7 +239,7 @@ Tạo grade -> validate request body -> kiểm tra tên grade đã tồn tại c
 
 ---
 
-### 4.4 PUT `/api/management/v1/grades/{id}`
+### 4.4 PUT `/api/v1/grades/{id}`
 
 #### Mục đích
 
@@ -292,7 +292,7 @@ Nhận `gradeId` -> tìm grade hiện tại -> validate tên mới -> nếu tên
 
 ---
 
-### 4.5 DELETE `/api/management/v1/grades/{id}`
+### 4.5 DELETE `/api/v1/grades/{id}`
 
 #### Mục đích
 
@@ -332,7 +332,7 @@ Nhận `gradeId` -> tìm grade trong DB -> kiểm tra grade này có đang đư�
 
 ### 5.1 Dùng làm danh mục nền
 
-1. Gọi `GET /api/management/v1/grades`
+1. Gọi `GET /api/v1/grades`
 2. Lưu `data.grades` vào state dùng chung nếu cần
 3. Dùng cho:
    - form tạo học sinh
@@ -343,28 +343,28 @@ Nhận `gradeId` -> tìm grade trong DB -> kiểm tra grade này có đang đư�
 
 ### 5.2 Dùng thống kê nhanh ở màn hình quản lý
 
-1. Gọi `GET /api/management/v1/grades`
+1. Gọi `GET /api/v1/grades`
 2. Dùng `totalActiveStudents` để hiển thị tổng số học sinh đang học
 3. Với mỗi grade, dùng `studentsInPeriodCount` để hiển thị số học sinh đang trong period của grade đó
 
 ### 5.3 Màn hình CRUD grade
 
 1. Danh sách:
-   - gọi `GET /api/management/v1/grades`
+   - gọi `GET /api/v1/grades`
 2. Tạo:
-   - gọi `POST /api/management/v1/grades`
+   - gọi `POST /api/v1/grades`
 3. Cập nhật:
-   - gọi `PUT /api/management/v1/grades/{id}`
+   - gọi `PUT /api/v1/grades/{id}`
 4. Xóa:
-   - gọi `DELETE /api/management/v1/grades/{id}`
+   - gọi `DELETE /api/v1/grades/{id}`
    - nếu backend báo grade đang có học sinh thì cần chặn thao tác trên UI
 
 ## 6. Danh sách endpoint tóm tắt
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/grades` | Lấy toàn bộ danh sách grade kèm thống kê |
-| GET | `/api/management/v1/grades/{id}` | Lấy chi tiết grade |
-| POST | `/api/management/v1/grades` | Tạo grade |
-| PUT | `/api/management/v1/grades/{id}` | Cập nhật grade |
-| DELETE | `/api/management/v1/grades/{id}` | Xóa grade |
+| GET | `/api/v1/grades` | Lấy toàn bộ danh sách grade kèm thống kê |
+| GET | `/api/v1/grades/{id}` | Lấy chi tiết grade |
+| POST | `/api/v1/grades` | Tạo grade |
+| PUT | `/api/v1/grades/{id}` | Cập nhật grade |
+| DELETE | `/api/v1/grades/{id}` | Xóa grade |

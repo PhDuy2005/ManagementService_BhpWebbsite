@@ -35,7 +35,7 @@ Frontend thường dùng module này khi:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/period-settings`
+- Base path của module: `/api/v1/period-settings`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang
 - Có liên quan trực tiếp tới:
@@ -114,7 +114,7 @@ Request item:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/management/v1/period-settings`
+### 5.1 GET `/api/v1/period-settings`
 
 #### Mục đích
 Lấy toàn bộ danh sách `PeriodSetting`.
@@ -160,7 +160,7 @@ Nhận request -> truy vấn toàn bộ bảng `PERIOD_SETTING` -> map từng se
 
 ---
 
-### 5.2 GET `/api/management/v1/period-settings/{id}`
+### 5.2 GET `/api/v1/period-settings/{id}`
 
 #### Mục đích
 Lấy chi tiết một `PeriodSetting` theo `UUID`.
@@ -185,7 +185,7 @@ Nhận `periodSettingUuid` -> tìm setting trong DB theo id -> map sang `ResPeri
 
 ---
 
-### 5.3 POST `/api/management/v1/period-settings`
+### 5.3 POST `/api/v1/period-settings`
 
 #### Mục đích
 Tạo mới một `PeriodSetting`.
@@ -268,7 +268,7 @@ Tạo period setting -> validate request body -> kiểm tra `gradeId` có tồn 
 
 ---
 
-### 5.4 PUT `/api/management/v1/period-settings/{id}`
+### 5.4 PUT `/api/v1/period-settings/{id}`
 
 #### Mục đích
 Cập nhật một `PeriodSetting`.
@@ -339,7 +339,7 @@ Cập nhật period setting -> tìm setting hiện tại theo id -> cập nhật
 
 ---
 
-### 5.5 DELETE `/api/management/v1/period-settings/{id}`
+### 5.5 DELETE `/api/v1/period-settings/{id}`
 
 #### Mục đích
 Xóa một `PeriodSetting`.
@@ -372,8 +372,8 @@ Nhận `periodSettingUuid` -> tìm setting trong DB -> kiểm tra có `Period` n
 
 ### 6.1 Tạo template khóa học
 
-1. Gọi `GET /api/management/v1/grades` để lấy grade
-2. Gọi `GET /api/management/v1/lesson-types` để lấy lesson type
+1. Gọi `GET /api/v1/grades` để lấy grade
+2. Gọi `GET /api/v1/lesson-types` để lấy lesson type
 3. Người dùng nhập:
    - tên setting
    - số tuần
@@ -382,21 +382,21 @@ Nhận `periodSettingUuid` -> tìm setting trong DB -> kiểm tra có `Period` n
    - năm học
    - học phí
    - danh sách lesson type config
-4. Gửi `POST /api/management/v1/period-settings`
+4. Gửi `POST /api/v1/period-settings`
 
 ### 6.2 Cập nhật template khóa học
 
-1. Gọi `GET /api/management/v1/period-settings/{id}`
+1. Gọi `GET /api/v1/period-settings/{id}`
 2. Sửa dữ liệu trên UI
 3. Nếu có chỉnh `lessonTypeConfigs`, frontend nên gửi lại toàn bộ danh sách
-4. Gọi `PUT /api/management/v1/period-settings/{id}`
+4. Gọi `PUT /api/v1/period-settings/{id}`
 
 ### 6.3 Tạo `Period` từ template
 
 Luồng liên quan module khác:
 1. Frontend chọn học sinh
 2. Frontend chọn `PeriodSetting`
-3. Gửi `POST /api/management/v1/periods` với `periodSettingId`
+3. Gửi `POST /api/v1/periods` với `periodSettingId`
 4. Backend sẽ lấy dữ liệu lõi từ `PeriodSetting` để sinh `Period`
 
 ## 7. Ghi chú liên quan module khác
@@ -412,8 +412,8 @@ Luồng liên quan module khác:
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/period-settings` | Lấy danh sách period setting |
-| GET | `/api/management/v1/period-settings/{id}` | Lấy chi tiết period setting |
-| POST | `/api/management/v1/period-settings` | Tạo period setting |
-| PUT | `/api/management/v1/period-settings/{id}` | Cập nhật period setting |
-| DELETE | `/api/management/v1/period-settings/{id}` | Xóa period setting |
+| GET | `/api/v1/period-settings` | Lấy danh sách period setting |
+| GET | `/api/v1/period-settings/{id}` | Lấy chi tiết period setting |
+| POST | `/api/v1/period-settings` | Tạo period setting |
+| PUT | `/api/v1/period-settings/{id}` | Cập nhật period setting |
+| DELETE | `/api/v1/period-settings/{id}` | Xóa period setting |

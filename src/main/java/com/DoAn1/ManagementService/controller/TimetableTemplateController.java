@@ -24,7 +24,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/management/v1/timetable-templates")
+@RequestMapping("/api/v1/timetable-templates")
 public class TimetableTemplateController {
     private final TimetableTemplateService timetableTemplateService;
 

@@ -11,7 +11,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 2. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/cost-tags`
+- Base path của module: `/api/v1/cost-tags`
 - Response thành công được bọc theo `RestResponse`
 - Module này trả danh sách toàn bộ, chưa có phân trang
 
@@ -43,7 +43,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 4. Danh sách API
 
-### 4.1 GET `/api/management/v1/cost-tags`
+### 4.1 GET `/api/v1/cost-tags`
 
 #### Mục đích
 Lấy toàn bộ danh sách `CostTag`.
@@ -66,7 +66,7 @@ Nhận request -> truy vấn toàn bộ bảng `COST_TAG` -> map sang `ResCostTa
 
 ---
 
-### 4.2 GET `/api/management/v1/cost-tags/{id}`
+### 4.2 GET `/api/v1/cost-tags/{id}`
 
 #### Mục đích
 Lấy chi tiết một `CostTag`.
@@ -91,7 +91,7 @@ Nhận `costTagId` -> tìm cost tag theo id -> map sang `ResCostTagDTO` -> trả
 
 ---
 
-### 4.3 POST `/api/management/v1/cost-tags`
+### 4.3 POST `/api/v1/cost-tags`
 
 #### Mục đích
 Tạo mới một `CostTag`.
@@ -127,7 +127,7 @@ Tạo cost tag -> validate request body -> kiểm tra tên tag đã tồn tại 
 
 ---
 
-### 4.4 PUT `/api/management/v1/cost-tags/{id}`
+### 4.4 PUT `/api/v1/cost-tags/{id}`
 
 #### Mục đích
 Cập nhật một `CostTag`.
@@ -167,7 +167,7 @@ Cập nhật cost tag -> tìm cost tag hiện tại theo id -> nếu có name m�
 
 ---
 
-### 4.5 DELETE `/api/management/v1/cost-tags/{id}`
+### 4.5 DELETE `/api/v1/cost-tags/{id}`
 
 #### Mục đích
 Xóa một `CostTag`.
@@ -200,8 +200,8 @@ Nhận `costTagId` -> tìm cost tag theo id -> xóa khỏi DB -> trả `204 No C
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/cost-tags` | Lấy danh sách cost tag |
-| GET | `/api/management/v1/cost-tags/{id}` | Lấy chi tiết cost tag |
-| POST | `/api/management/v1/cost-tags` | Tạo cost tag |
-| PUT | `/api/management/v1/cost-tags/{id}` | Cập nhật cost tag |
-| DELETE | `/api/management/v1/cost-tags/{id}` | Xóa cost tag |
+| GET | `/api/v1/cost-tags` | Lấy danh sách cost tag |
+| GET | `/api/v1/cost-tags/{id}` | Lấy chi tiết cost tag |
+| POST | `/api/v1/cost-tags` | Tạo cost tag |
+| PUT | `/api/v1/cost-tags/{id}` | Cập nhật cost tag |
+| DELETE | `/api/v1/cost-tags/{id}` | Xóa cost tag |

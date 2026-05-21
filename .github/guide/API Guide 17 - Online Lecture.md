@@ -16,16 +16,16 @@ Theo nghiep vu trong `instruction`:
 
 ## 2. Danh sach API
 
-- `GET /api/management/v1/online-lectures`
-- `GET /api/management/v1/online-lectures/{id}`
-- `POST /api/management/v1/online-lectures`
-- `PUT /api/management/v1/online-lectures/{id}`
-- `DELETE /api/management/v1/online-lectures/{id}`
-- `GET /api/management/v1/online-lectures/student/{userUuid}`
+- `GET /api/v1/online-lectures`
+- `GET /api/v1/online-lectures/{id}`
+- `POST /api/v1/online-lectures`
+- `PUT /api/v1/online-lectures/{id}`
+- `DELETE /api/v1/online-lectures/{id}`
+- `GET /api/v1/online-lectures/student/{userUuid}`
 
 `userUuid` trong API hoc sinh la `user_uuid` cua hoc sinh.
 
-## 3. GET /api/management/v1/online-lectures
+## 3. GET /api/v1/online-lectures
 
 ### Muc dich
 
@@ -75,7 +75,7 @@ Thong thuong khong co exception nghiep vu rieng.
 
 Lay danh sach online lecture tu DB -> map sang `ResOnlineLectureDTO` -> tra ket qua.
 
-## 4. GET /api/management/v1/online-lectures/{id}
+## 4. GET /api/v1/online-lectures/{id}
 
 ### Muc dich
 
@@ -101,7 +101,7 @@ Tra ve `ResOnlineLectureDTO` cung cau truc nhu tren.
 
 Nhan `lecture_uuid` -> tim online lecture trong DB -> neu khong ton tai thi bao loi -> neu ton tai thi map DTO va tra ket qua.
 
-## 5. POST /api/management/v1/online-lectures
+## 5. POST /api/v1/online-lectures
 
 ### Muc dich
 
@@ -155,7 +155,7 @@ Tra ve `ResOnlineLectureDTO`.
 
 Nhan request tao online lecture -> validate du lieu bat buoc -> kiem tra `StudyWeek` ton tai -> kiem tra `Grade` ton tai -> kiem tra khoang ngay hop le -> luu online lecture xuong DB -> map sang `ResOnlineLectureDTO` -> tra ket qua.
 
-## 6. PUT /api/management/v1/online-lectures/{id}
+## 6. PUT /api/v1/online-lectures/{id}
 
 ### Muc dich
 
@@ -205,7 +205,7 @@ Tra ve `ResOnlineLectureDTO`.
 
 Nhan `lecture_uuid` va du lieu can sua -> tim online lecture hien tai -> neu co doi `StudyWeek` thi resolve lai `StudyWeek` -> neu co doi `Grade` thi resolve lai `Grade` -> hop nhat du lieu cu va moi -> validate khoang ngay -> luu cap nhat xuong DB -> map DTO va tra ket qua.
 
-## 7. DELETE /api/management/v1/online-lectures/{id}
+## 7. DELETE /api/v1/online-lectures/{id}
 
 ### Muc dich
 
@@ -231,7 +231,7 @@ Tra ve HTTP `204 No Content`.
 
 Nhan `lecture_uuid` -> kiem tra online lecture ton tai -> xoa khoi DB -> tra `204 No Content`.
 
-## 8. GET /api/management/v1/online-lectures/student/{userUuid}
+## 8. GET /api/v1/online-lectures/student/{userUuid}
 
 ### Muc dich
 

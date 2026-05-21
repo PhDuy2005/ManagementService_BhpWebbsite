@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/management/v1/periods")
+@RequestMapping("/api/v1/periods")
 public class PeriodController {
     private final PeriodService periodService;
 

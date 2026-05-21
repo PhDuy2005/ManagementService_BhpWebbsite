@@ -5,7 +5,7 @@ Tai lieu nay dung de frontend nam nhanh cac API chinh dang co trong `ManagementS
 Luu y:
 - Swagger da co san va la nguon truth chi tiet nhat cho schema runtime.
 - Tai lieu nay uu tien goc nhin frontend: man hinh nao goi API nao, field nao can gui, field nao backend tu sinh.
-- Base path hien tai: `/api/management/v1`
+- Base path hien tai: `/api/v1`
 
 ## 1. Quy uoc chung
 

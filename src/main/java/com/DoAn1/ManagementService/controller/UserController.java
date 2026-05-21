@@ -23,7 +23,7 @@ import com.DoAn1.ManagementService.util.annotation.ApiMessage;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/management/v1/users")
+@RequestMapping("/api/v1/users")
 public class UserController {
     private final UserService userService;
 

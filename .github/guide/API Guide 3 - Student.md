@@ -31,7 +31,7 @@ Module này có liên quan trực tiếp tới:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1`
+- Base path của module: `/api/v1`
 - Có 2 luồng chính:
   - luồng public: học sinh tự đăng ký
   - luồng manager: quản lý tạo / đọc / cập nhật hồ sơ học sinh
@@ -103,7 +103,7 @@ Module này có liên quan trực tiếp tới:
 
 ## 5. Danh sách API
 
-### 5.1 POST `/api/management/v1/student/register`
+### 5.1 POST `/api/v1/student/register`
 
 #### Mục đích
 Học sinh tự đăng ký để nhận tư vấn.
@@ -199,7 +199,7 @@ Học sinh đăng ký -> validate request body -> kiểm tra email chưa tồn t
 
 ---
 
-### 5.2 POST `/api/management/v1/manager/student/register`
+### 5.2 POST `/api/v1/manager/student/register`
 
 #### Mục đích
 Manager tạo hồ sơ học sinh từ màn hình quản lý.
@@ -263,7 +263,7 @@ Manager tạo học sinh -> validate request body -> nếu có `studentId` thì 
 
 ---
 
-### 5.3 GET `/api/management/v1/manager/students?studentStatus=...`
+### 5.3 GET `/api/v1/manager/students?studentStatus=...`
 
 #### Mục đích
 Lấy danh sách học sinh theo trạng thái, có thể lọc thêm theo năm học.
@@ -281,7 +281,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/management/v1/manager/students?studentStatus=ACTIVE&schoolYear=2026&page=0&size=10
+GET /api/v1/manager/students?studentStatus=ACTIVE&schoolYear=2026&page=0&size=10
 ```
 
 #### Output format
@@ -329,7 +329,7 @@ Nhận `studentStatus` và `schoolYear` -> build điều kiện truy vấn `Stud
 
 ---
 
-### 5.4 GET `/api/management/v1/manager/student/register?studentID={studentID}&schoolYear={schoolYear}`
+### 5.4 GET `/api/v1/manager/student/register?studentID={studentID}&schoolYear={schoolYear}`
 
 #### Mục đích
 Lấy thông tin học sinh theo cặp khóa nghiệp vụ `(studentID, schoolYear)`.
@@ -343,7 +343,7 @@ Query params:
 Ví dụ:
 
 ```http
-GET /api/management/v1/manager/student/register?studentID=10013&schoolYear=2026
+GET /api/v1/manager/student/register?studentID=10013&schoolYear=2026
 ```
 
 #### Output format
@@ -361,7 +361,7 @@ Nhận `studentID + schoolYear` -> tìm `Student` theo unique key nghiệp vụ 
 
 ---
 
-### 5.5 GET `/api/management/v1/manager/student/register/{userUuid}`
+### 5.5 GET `/api/v1/manager/student/register/{userUuid}`
 
 #### Mục đích
 Lấy thông tin học sinh theo `user_uuid`.
@@ -386,7 +386,7 @@ Nhận `userUuid` -> tìm `Student` theo khóa chính -> map sang `ResStudentDTO
 
 ---
 
-### 5.6 PUT `/api/management/v1/manager/student/register?studentID={studentID}&schoolYear={schoolYear}`
+### 5.6 PUT `/api/v1/manager/student/register?studentID={studentID}&schoolYear={schoolYear}`
 
 #### Mục đích
 Cập nhật học sinh theo cặp khóa nghiệp vụ `(studentID, schoolYear)`.
@@ -447,7 +447,7 @@ Nhận `studentID + schoolYear` hiện tại -> tìm `Student` hiện có -> tí
 
 ---
 
-### 5.7 PUT `/api/management/v1/manager/student/register/{userUuid}`
+### 5.7 PUT `/api/v1/manager/student/register/{userUuid}`
 
 #### Mục đích
 Cập nhật học sinh theo `user_uuid`.
@@ -482,7 +482,7 @@ Nhận `userUuid` -> tìm `Student` hiện tại -> dùng cùng logic update chu
 ### 6.1 Form học sinh tự đăng ký
 
 1. Frontend lấy danh sách `Grade` để render dropdown / checkbox
-2. Gửi `POST /api/management/v1/student/register`
+2. Gửi `POST /api/v1/student/register`
 3. Nếu thành công:
    - coi như học sinh đã được tạo ở trạng thái `WAITING`
    - chưa có `SID`
@@ -493,12 +493,12 @@ Nhận `userUuid` -> tìm `Student` hiện tại -> dùng cùng logic update chu
 
 1. Frontend lấy danh sách `Grade`
 2. Manager nhập form
-3. Gửi `POST /api/management/v1/manager/student/register`
+3. Gửi `POST /api/v1/manager/student/register`
 4. Nếu manager có nhập `studentId`, backend sẽ lưu và đồng thời cập nhật `THAMSO`
 
 ### 6.3 Màn hình danh sách học sinh
 
-1. Gọi `GET /api/management/v1/manager/students?studentStatus=...`
+1. Gọi `GET /api/v1/manager/students?studentStatus=...`
 2. Có thể truyền thêm `schoolYear`
 3. Dùng `meta` để phân trang
 
@@ -525,10 +525,10 @@ Frontend nên chọn một cách thống nhất theo màn hình:
 
 | Method | Path | Mục đích |
 |------|------|------|
-| POST | `/api/management/v1/student/register` | Học sinh tự đăng ký nhận tư vấn |
-| POST | `/api/management/v1/manager/student/register` | Manager tạo học sinh |
-| GET | `/api/management/v1/manager/students?studentStatus=...` | Lấy danh sách học sinh theo trạng thái |
-| GET | `/api/management/v1/manager/student/register?studentID=...&schoolYear=...` | Lấy học sinh theo SID và năm học |
-| GET | `/api/management/v1/manager/student/register/{userUuid}` | Lấy học sinh theo user UUID |
-| PUT | `/api/management/v1/manager/student/register?studentID=...&schoolYear=...` | Cập nhật học sinh theo SID và năm học |
-| PUT | `/api/management/v1/manager/student/register/{userUuid}` | Cập nhật học sinh theo user UUID |
+| POST | `/api/v1/student/register` | Học sinh tự đăng ký nhận tư vấn |
+| POST | `/api/v1/manager/student/register` | Manager tạo học sinh |
+| GET | `/api/v1/manager/students?studentStatus=...` | Lấy danh sách học sinh theo trạng thái |
+| GET | `/api/v1/manager/student/register?studentID=...&schoolYear=...` | Lấy học sinh theo SID và năm học |
+| GET | `/api/v1/manager/student/register/{userUuid}` | Lấy học sinh theo user UUID |
+| PUT | `/api/v1/manager/student/register?studentID=...&schoolYear=...` | Cập nhật học sinh theo SID và năm học |
+| PUT | `/api/v1/manager/student/register/{userUuid}` | Cập nhật học sinh theo user UUID |

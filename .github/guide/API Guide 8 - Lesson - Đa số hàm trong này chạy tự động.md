@@ -32,7 +32,7 @@ Nghĩa là trong cùng một `StudyWeek`, không được có 2 lesson trùng ho
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/lessons`
+- Base path của module: `/api/v1/lessons`
 - Response thành công được bọc theo `RestResponse`
 - Module này hiện trả danh sách toàn bộ, chưa có phân trang và chưa có filter
 - Có liên quan trực tiếp tới:
@@ -88,7 +88,7 @@ Nghĩa là trong cùng một `StudyWeek`, không được có 2 lesson trùng ho
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/management/v1/lessons`
+### 5.1 GET `/api/v1/lessons`
 
 #### Mục đích
 Lấy toàn bộ danh sách `Lesson`.
@@ -143,7 +143,7 @@ Nhận request -> truy vấn toàn bộ bảng `LESSON` -> map từng lesson san
 
 ---
 
-### 5.2 GET `/api/management/v1/lessons/{id}`
+### 5.2 GET `/api/v1/lessons/{id}`
 
 #### Mục đích
 Lấy chi tiết một `Lesson` theo `UUID`.
@@ -168,7 +168,7 @@ Nhận `lessonUuid` -> tìm lesson trong DB theo id -> map sang `ResLessonDTO` -
 
 ---
 
-### 5.3 POST `/api/management/v1/lessons`
+### 5.3 POST `/api/v1/lessons`
 
 #### Mục đích
 Tạo mới một `Lesson` thủ công.
@@ -240,7 +240,7 @@ Tạo lesson -> validate request body -> kiểm tra unique key của lesson -> r
 
 ---
 
-### 5.4 PUT `/api/management/v1/lessons/{id}`
+### 5.4 PUT `/api/v1/lessons/{id}`
 
 #### Mục đích
 Cập nhật một `Lesson`.
@@ -302,7 +302,7 @@ Cập nhật lesson -> tìm lesson hiện tại theo id -> resolve lại `StudyW
 
 ---
 
-### 5.5 DELETE `/api/management/v1/lessons/{id}`
+### 5.5 DELETE `/api/v1/lessons/{id}`
 
 #### Mục đích
 Xóa một `Lesson`.
@@ -350,7 +350,7 @@ Luồng ngắn:
 2. backend tìm `TimetableTemplate` đang hiệu lực
 3. backend sinh `Lesson` cho từng slot hợp lệ trong tuần
 
-Nghĩa là API `POST /api/management/v1/lessons` chủ yếu là đường thao tác tay khi cần bổ sung hoặc chỉnh dữ liệu.
+Nghĩa là API `POST /api/v1/lessons` chủ yếu là đường thao tác tay khi cần bổ sung hoặc chỉnh dữ liệu.
 
 ### 6.2 Liên quan tới `Attendance`
 
@@ -368,7 +368,7 @@ Vì vậy:
 
 ### 7.1 Màn hình danh sách lesson
 
-1. Gọi `GET /api/management/v1/lessons`
+1. Gọi `GET /api/v1/lessons`
 2. Hiển thị theo:
    - tuần học
    - loại buổi học
@@ -378,9 +378,9 @@ Vì vậy:
 
 ### 7.2 Màn hình cập nhật lesson sau khi dạy xong
 
-1. Gọi `GET /api/management/v1/lessons/{id}`
+1. Gọi `GET /api/v1/lessons/{id}`
 2. Chỉnh `realLessonLength`
-3. Gọi `PUT /api/management/v1/lessons/{id}`
+3. Gọi `PUT /api/v1/lessons/{id}`
 
 ### 7.3 Tạo lesson thủ công
 
@@ -388,14 +388,14 @@ Vì vậy:
 2. Chọn `LessonType`
 3. Chọn `Grade`
 4. Nhập ngày, giờ và `realLessonLength = 0` nếu lesson chưa diễn ra
-5. Gọi `POST /api/management/v1/lessons`
+5. Gọi `POST /api/v1/lessons`
 
 ## 8. Danh sách endpoint tóm tắt
 
 | Method | Path                   | Mục đích             |
 | ------ | ---------------------- | -------------------- |
-| GET    | `/api/management/v1/lessons`      | Lấy danh sách lesson |
-| GET    | `/api/management/v1/lessons/{id}` | Lấy chi tiết lesson  |
-| POST   | `/api/management/v1/lessons`      | Tạo lesson           |
-| PUT    | `/api/management/v1/lessons/{id}` | Cập nhật lesson      |
-| DELETE | `/api/management/v1/lessons/{id}` | Xóa lesson           |
+| GET    | `/api/v1/lessons`      | Lấy danh sách lesson |
+| GET    | `/api/v1/lessons/{id}` | Lấy chi tiết lesson  |
+| POST   | `/api/v1/lessons`      | Tạo lesson           |
+| PUT    | `/api/v1/lessons/{id}` | Cập nhật lesson      |
+| DELETE | `/api/v1/lessons/{id}` | Xóa lesson           |

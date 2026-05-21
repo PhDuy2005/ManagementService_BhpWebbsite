@@ -11,7 +11,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 2. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/penalty-tags`
+- Base path của module: `/api/v1/penalty-tags`
 - Response thành công được bọc theo `RestResponse`
 - Module này trả danh sách toàn bộ, chưa có phân trang
 
@@ -44,7 +44,7 @@ Theo nghiệp vụ hiện tại:
 
 ## 4. Danh sách API
 
-### 4.1 GET `/api/management/v1/penalty-tags`
+### 4.1 GET `/api/v1/penalty-tags`
 
 #### Mục đích
 Lấy toàn bộ danh sách `PenaltyTag`.
@@ -67,7 +67,7 @@ Nhận request -> truy vấn toàn bộ bảng `PENALTY_TAG` -> map sang `ResPen
 
 ---
 
-### 4.2 GET `/api/management/v1/penalty-tags/{id}`
+### 4.2 GET `/api/v1/penalty-tags/{id}`
 
 #### Mục đích
 Lấy chi tiết một `PenaltyTag`.
@@ -92,7 +92,7 @@ Nhận `penaltyTagId` -> tìm penalty tag theo id -> map sang `ResPenaltyTagDTO`
 
 ---
 
-### 4.3 POST `/api/management/v1/penalty-tags`
+### 4.3 POST `/api/v1/penalty-tags`
 
 #### Mục đích
 Tạo mới một `PenaltyTag`.
@@ -130,7 +130,7 @@ Tạo penalty tag -> validate request body -> kiểm tra tên tag đã tồn t�
 
 ---
 
-### 4.4 PUT `/api/management/v1/penalty-tags/{id}`
+### 4.4 PUT `/api/v1/penalty-tags/{id}`
 
 #### Mục đích
 Cập nhật một `PenaltyTag`.
@@ -172,7 +172,7 @@ Cập nhật penalty tag -> tìm penalty tag hiện tại theo id -> nếu có n
 
 ---
 
-### 4.5 DELETE `/api/management/v1/penalty-tags/{id}`
+### 4.5 DELETE `/api/v1/penalty-tags/{id}`
 
 #### Mục đích
 Xóa một `PenaltyTag`.
@@ -211,8 +211,8 @@ Nhận `penaltyTagId` -> tìm penalty tag theo id -> xóa khỏi DB -> trả `20
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/penalty-tags` | Lấy danh sách penalty tag |
-| GET | `/api/management/v1/penalty-tags/{id}` | Lấy chi tiết penalty tag |
-| POST | `/api/management/v1/penalty-tags` | Tạo penalty tag |
-| PUT | `/api/management/v1/penalty-tags/{id}` | Cập nhật penalty tag |
-| DELETE | `/api/management/v1/penalty-tags/{id}` | Xóa penalty tag |
+| GET | `/api/v1/penalty-tags` | Lấy danh sách penalty tag |
+| GET | `/api/v1/penalty-tags/{id}` | Lấy chi tiết penalty tag |
+| POST | `/api/v1/penalty-tags` | Tạo penalty tag |
+| PUT | `/api/v1/penalty-tags/{id}` | Cập nhật penalty tag |
+| DELETE | `/api/v1/penalty-tags/{id}` | Xóa penalty tag |

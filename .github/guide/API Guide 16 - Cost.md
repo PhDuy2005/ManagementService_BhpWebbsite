@@ -27,7 +27,7 @@ Theo nghiệp vụ hiện tại, một `Cost` gồm:
 
 ## 3. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/costs`
+- Base path của module: `/api/v1/costs`
 - Response thành công được bọc theo `RestResponse`
 - Module này trả danh sách toàn bộ, chưa có phân trang
 
@@ -78,7 +78,7 @@ Theo nghiệp vụ hiện tại, một `Cost` gồm:
 
 ## 5. Danh sách API
 
-### 5.1 GET `/api/management/v1/costs`
+### 5.1 GET `/api/v1/costs`
 
 #### Mục đích
 Lấy toàn bộ danh sách `Cost`.
@@ -101,7 +101,7 @@ Nhận request -> truy vấn toàn bộ bảng `COST` -> resolve thông tin user
 
 ---
 
-### 5.2 GET `/api/management/v1/costs/{id}`
+### 5.2 GET `/api/v1/costs/{id}`
 
 #### Mục đích
 Lấy chi tiết một `Cost`.
@@ -126,7 +126,7 @@ Nhận `costUuid` -> tìm cost trong DB theo id -> map sang `ResCostDTO` -> tr�
 
 ---
 
-### 5.3 POST `/api/management/v1/costs`
+### 5.3 POST `/api/v1/costs`
 
 #### Mục đích
 Tạo mới một `Cost`.
@@ -186,7 +186,7 @@ Tạo cost -> validate request body -> resolve `paidByUser` -> resolve `confirme
 
 ---
 
-### 5.4 PUT `/api/management/v1/costs/{id}`
+### 5.4 PUT `/api/v1/costs/{id}`
 
 #### Mục đích
 Cập nhật một `Cost`.
@@ -238,7 +238,7 @@ Cập nhật cost -> tìm cost hiện tại theo id -> cập nhật các field �
 
 ---
 
-### 5.5 DELETE `/api/management/v1/costs/{id}`
+### 5.5 DELETE `/api/v1/costs/{id}`
 
 #### Mục đích
 Xóa một `Cost`.
@@ -271,8 +271,8 @@ Nhận `costUuid` -> tìm cost theo id -> xóa cost -> trả `204 No Content`
 
 | Method | Path | Mục đích |
 |------|------|------|
-| GET | `/api/management/v1/costs` | Lấy danh sách cost |
-| GET | `/api/management/v1/costs/{id}` | Lấy chi tiết cost |
-| POST | `/api/management/v1/costs` | Tạo cost |
-| PUT | `/api/management/v1/costs/{id}` | Cập nhật cost |
-| DELETE | `/api/management/v1/costs/{id}` | Xóa cost |
+| GET | `/api/v1/costs` | Lấy danh sách cost |
+| GET | `/api/v1/costs/{id}` | Lấy chi tiết cost |
+| POST | `/api/v1/costs` | Tạo cost |
+| PUT | `/api/v1/costs/{id}` | Cập nhật cost |
+| DELETE | `/api/v1/costs/{id}` | Xóa cost |

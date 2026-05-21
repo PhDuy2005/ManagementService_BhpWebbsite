@@ -16,16 +16,16 @@ Theo nghiep vu trong `instruction`:
 
 ## 2. Danh sach API
 
-- `GET /api/management/v1/learning-files`
-- `GET /api/management/v1/learning-files/{id}`
-- `POST /api/management/v1/learning-files`
-- `PUT /api/management/v1/learning-files/{id}`
-- `DELETE /api/management/v1/learning-files/{id}`
-- `GET /api/management/v1/learning-files/student/{userUuid}`
+- `GET /api/v1/learning-files`
+- `GET /api/v1/learning-files/{id}`
+- `POST /api/v1/learning-files`
+- `PUT /api/v1/learning-files/{id}`
+- `DELETE /api/v1/learning-files/{id}`
+- `GET /api/v1/learning-files/student/{userUuid}`
 
 `userUuid` trong API hoc sinh la `user_uuid` cua hoc sinh.
 
-## 3. GET /api/management/v1/learning-files
+## 3. GET /api/v1/learning-files
 
 ### Muc dich
 
@@ -69,7 +69,7 @@ Thong thuong khong co exception nghiep vu rieng.
 
 Lay danh sach learning file tu DB -> map sang `ResLearningFileDTO` -> tra ket qua.
 
-## 4. GET /api/management/v1/learning-files/{id}
+## 4. GET /api/v1/learning-files/{id}
 
 ### Muc dich
 
@@ -95,7 +95,7 @@ Tra ve `ResLearningFileDTO`.
 
 Nhan `file_uuid` -> tim learning file trong DB -> neu khong ton tai thi bao loi -> neu ton tai thi map DTO va tra ket qua.
 
-## 5. POST /api/management/v1/learning-files
+## 5. POST /api/v1/learning-files
 
 ### Muc dich
 
@@ -145,7 +145,7 @@ Tra ve `ResLearningFileDTO`.
 
 Nhan request tao hoc lieu -> validate du lieu bat buoc -> kiem tra `Grade` ton tai -> kiem tra khoang ngay hop le -> luu learning file xuong DB -> map sang `ResLearningFileDTO` -> tra ket qua.
 
-## 6. PUT /api/management/v1/learning-files/{id}
+## 6. PUT /api/v1/learning-files/{id}
 
 ### Muc dich
 
@@ -193,7 +193,7 @@ Tra ve `ResLearningFileDTO`.
 
 Nhan `file_uuid` va du lieu can sua -> tim learning file hien tai -> neu co doi `Grade` thi resolve lai `Grade` -> hop nhat du lieu cu va moi -> validate khoang ngay -> luu cap nhat xuong DB -> map DTO va tra ket qua.
 
-## 7. DELETE /api/management/v1/learning-files/{id}
+## 7. DELETE /api/v1/learning-files/{id}
 
 ### Muc dich
 
@@ -219,7 +219,7 @@ Tra ve HTTP `204 No Content`.
 
 Nhan `file_uuid` -> kiem tra learning file ton tai -> xoa khoi DB -> tra `204 No Content`.
 
-## 8. GET /api/management/v1/learning-files/student/{userUuid}
+## 8. GET /api/v1/learning-files/student/{userUuid}
 
 ### Muc dich
 

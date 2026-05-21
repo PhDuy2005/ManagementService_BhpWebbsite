@@ -7,15 +7,15 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 ### Student
 - Da co `Student` entity, repository, service, controller
 - Da co API public register:
-  - `POST /api/management/v1/student/register`
+  - `POST /api/v1/student/register`
 - Da co API manager create/read/update:
-  - `POST /api/management/v1/manager/student/register`
-  - `GET /api/management/v1/manager/student/register?studentID=...&schoolYear=...`
-  - `GET /api/management/v1/manager/student/register/{userUuid}`
-  - `PUT /api/management/v1/manager/student/register?studentID=...&schoolYear=...`
-  - `PUT /api/management/v1/manager/student/register/{userUuid}`
+  - `POST /api/v1/manager/student/register`
+  - `GET /api/v1/manager/student/register?studentID=...&schoolYear=...`
+  - `GET /api/v1/manager/student/register/{userUuid}`
+  - `PUT /api/v1/manager/student/register?studentID=...&schoolYear=...`
+  - `PUT /api/v1/manager/student/register/{userUuid}`
 - Da co API fetch hoc sinh theo status:
-  - `GET /api/management/v1/manager/students?studentStatus=...&schoolYear=...`
+  - `GET /api/v1/manager/students?studentStatus=...&schoolYear=...`
 - Da ho tro pagination cho danh sach hoc sinh
 
 ### User for student
@@ -118,10 +118,10 @@ Cap nhat tinh trang hien tai cua `ManagementService`.
 - Da co `UserDetailsCustom`
 - Login response da tra ve `roleName`
 - Da co endpoint:
-  - `POST /api/management/v1/auth/login`
-  - `GET /api/management/v1/auth/account`
-  - `GET /api/management/v1/auth/refresh`
-  - `POST /api/management/v1/auth/logout`
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/auth/account`
+  - `GET /api/v1/auth/refresh`
+  - `POST /api/v1/auth/logout`
 
 ### Technical fixes
 - Da sua `equals/hashCode` de tranh `StackOverflowError`

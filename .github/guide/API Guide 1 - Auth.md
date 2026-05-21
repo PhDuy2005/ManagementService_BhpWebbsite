@@ -10,7 +10,7 @@ Module `Auth` phục vụ:
 
 ## 2. Ghi chú chung cho frontend
 
-- Base path của module: `/api/management/v1/auth`
+- Base path của module: `/api/v1/auth`
 - `access token` được trả trong response body
 - `refresh token` được trả qua cookie `HttpOnly` tên `refresh_token`
 - Frontend không đọc trực tiếp được `refresh_token` vì là `HttpOnly`, nhưng trình duyệt sẽ tự gửi cookie nếu request có `credentials`
@@ -49,7 +49,7 @@ Ví dụ format lỗi thường gặp:
 
 ## 4. Danh sách API
 
-### 4.1 POST `/api/management/v1/auth/login`
+### 4.1 POST `/api/v1/auth/login`
 
 #### Mục đích
 
@@ -158,7 +158,7 @@ Frontend web cần:
 
 ---
 
-### 4.2 GET `/api/management/v1/auth/account`
+### 4.2 GET `/api/v1/auth/account`
 
 #### Mục đích
 
@@ -230,7 +230,7 @@ Nhận `access token` từ header -> giải mã token để lấy subject hiện
 
 ---
 
-### 4.3 GET `/api/management/v1/auth/refresh`
+### 4.3 GET `/api/v1/auth/refresh`
 
 #### Mục đích
 
@@ -302,7 +302,7 @@ Nhận cookie `refresh_token` -> kiểm tra cookie có tồn tại không -> gi�
 
 ---
 
-### 4.4 POST `/api/management/v1/auth/logout`
+### 4.4 POST `/api/v1/auth/logout`
 
 #### Mục đích
 
@@ -351,17 +351,17 @@ Nhận `access token` hiện tại -> lấy email người dùng từ security c
 
 ### 5.1 Luồng đăng nhập
 
-1. Frontend gọi `POST /api/management/v1/auth/login`
+1. Frontend gọi `POST /api/v1/auth/login`
 2. Backend trả:
    - `access_token` trong body
    - `refresh_token` trong cookie `HttpOnly`
 3. Frontend lưu `access_token`
-4. Frontend có thể gọi `GET /api/management/v1/auth/account` để lấy lại user hiện tại và `grades` nếu cần
+4. Frontend có thể gọi `GET /api/v1/auth/account` để lấy lại user hiện tại và `grades` nếu cần
 
 ### 5.2 Luồng gọi API khi access token hết hạn
 
 1. Frontend gọi API nghiệp vụ bằng `Authorization: Bearer <access_token>`
-2. Nếu backend trả `401`, frontend gọi `GET /api/management/v1/auth/refresh` kèm cookie
+2. Nếu backend trả `401`, frontend gọi `GET /api/v1/auth/refresh` kèm cookie
 3. Nếu refresh thành công:
    - cập nhật `access_token` mới
    - gọi lại API cũ
@@ -371,7 +371,7 @@ Nhận `access token` hiện tại -> lấy email người dùng từ security c
 
 ### 5.3 Luồng đăng xuất
 
-1. Frontend gọi `POST /api/management/v1/auth/logout`
+1. Frontend gọi `POST /api/v1/auth/logout`
 2. Backend xóa refresh token trong DB
 3. Backend yêu cầu trình duyệt xóa cookie `refresh_token`
 4. Frontend xóa `access_token` phía client và xóa user state
@@ -393,7 +393,7 @@ Nhận `access token` hiện tại -> lấy email người dùng từ security c
 
 | Method | Path | Mục đích |
 |------|------|------|
-| POST | `/api/management/v1/auth/login` | Đăng nhập |
-| GET | `/api/management/v1/auth/account` | Lấy thông tin tài khoản hiện tại |
-| GET | `/api/management/v1/auth/refresh` | Cấp lại access token |
-| POST | `/api/management/v1/auth/logout` | Đăng xuất |
+| POST | `/api/v1/auth/login` | Đăng nhập |
+| GET | `/api/v1/auth/account` | Lấy thông tin tài khoản hiện tại |
+| GET | `/api/v1/auth/refresh` | Cấp lại access token |
+| POST | `/api/v1/auth/logout` | Đăng xuất |
