@@ -1,5 +1,9 @@
 package com.DoAn1.ManagementService.service;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,7 +11,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -383,6 +399,68 @@ public class AttendanceService {
         return students;
     }
 
+    private StudyWeek resolveStudyWeek(Integer schoolYear, Integer weekNumber) {
+        log.debug(">>> Resolving study week for attendance export: schoolYear={}, weekNumber={}", schoolYear,
+                weekNumber);
+        return studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
+                .orElseThrow(() -> new IdInvalidException(
+                        "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear
+                                + " does not exist"));
+    }
+
+    private Cell createCell(Row row, int columnIndex, String value, CellStyle style) {
+        Cell cell = row.createCell(columnIndex);
+        cell.setCellValue(value);
+        if (style != null) {
+            cell.setCellStyle(style);
+        }
+        return cell;
+    }
+
+    private CellStyle buildInfoLabelStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        style.setFont(font);
+        return style;
+    }
+
+    private CellStyle buildTitleStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 14);
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.LEFT);
+        return style;
+    }
+
+    private CellStyle buildHeaderStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        return style;
+    }
+
+    private CellStyle buildBodyStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        return style;
+    }
+
     @Transactional(readOnly = true)
     public List<ResAttendanceWeeklySummaryDTO> fetchWeeklySummaryForAllStudents(Integer schoolYear,
             Integer weekNumber, Long gradeId) {
@@ -408,6 +486,111 @@ public class AttendanceService {
         return fetchWeeklySummaryForAllStudents(schoolYear, weekNumber, gradeId).stream()
                 .filter(summary -> summary.getAbsentLessonTypes() != null && summary.getAbsentLessonTypes() > 0)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportWeeklyAbsentOnlySummaryForAllStudentsAsExcel(Integer schoolYear, Integer weekNumber,
+            Long gradeId) {
+        log.info(">>> Exporting weekly absent-only attendance summary to Excel: schoolYear={}, weekNumber={}, gradeId={}",
+                schoolYear, weekNumber, gradeId);
+        StudyWeek studyWeek = resolveStudyWeek(schoolYear, weekNumber);
+        List<ResAttendanceWeeklySummaryDTO> summaries = fetchWeeklyAbsentOnlySummaryForAllStudents(schoolYear,
+                weekNumber, gradeId);
+
+        Map<String, String> lessonTypeColumns = summaries.stream()
+                .flatMap(summary -> summary.getLessonTypeSummaries().stream())
+                .sorted(Comparator.comparing(ResAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName))
+                .collect(Collectors.toMap(
+                        ResAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                        ResAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                        (first, second) -> first,
+                        LinkedHashMap::new));
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            XSSFSheet sheet = workbook.createSheet("Absent Weekly Summary");
+            CellStyle titleStyle = buildTitleStyle(workbook);
+            CellStyle infoLabelStyle = buildInfoLabelStyle(workbook);
+            CellStyle headerStyle = buildHeaderStyle(workbook);
+            CellStyle bodyStyle = buildBodyStyle(workbook);
+
+            createCell(sheet.createRow(0), 0, "BÁO CÁO HỌC SINH VẮNG THEO TUẦN", titleStyle);
+
+            Row row2 = sheet.createRow(1);
+            createCell(row2, 0, "Năm học", infoLabelStyle);
+            createCell(row2, 1, String.valueOf(schoolYear), null);
+
+            Row row3 = sheet.createRow(2);
+            createCell(row3, 0, "Tuần", infoLabelStyle);
+            createCell(row3, 1, String.valueOf(weekNumber), null);
+
+            Row row4 = sheet.createRow(3);
+            createCell(row4, 0, "Ngày bắt đầu", infoLabelStyle);
+            createCell(row4, 1, String.valueOf(studyWeek.getStartDate()), null);
+
+            Row row5 = sheet.createRow(4);
+            createCell(row5, 0, "Ngày kết thúc", infoLabelStyle);
+            createCell(row5, 1, String.valueOf(studyWeek.getEndDate()), null);
+
+            Row row6 = sheet.createRow(5);
+            createCell(row6, 0, "Ngày xuất báo cáo", infoLabelStyle);
+            createCell(row6, 1, String.valueOf(LocalDate.now()), null);
+            if (gradeId != null) {
+                createCell(row6, 2, "Grade ID", infoLabelStyle);
+                createCell(row6, 3, String.valueOf(gradeId), null);
+            }
+
+            Row headerRow = sheet.createRow(7);
+            int columnIndex = 0;
+            createCell(headerRow, columnIndex++, "Họ và tên", headerStyle);
+            createCell(headerRow, columnIndex++, "Student ID", headerStyle);
+            for (String lessonTypeName : lessonTypeColumns.keySet()) {
+                createCell(headerRow, columnIndex++, lessonTypeName, headerStyle);
+            }
+            createCell(headerRow, columnIndex++, "Tổng loại ca bắt buộc", headerStyle);
+            createCell(headerRow, columnIndex++, "Số loại ca đã học", headerStyle);
+            createCell(headerRow, columnIndex, "Số loại ca vắng", headerStyle);
+
+            int rowIndex = 8;
+            for (ResAttendanceWeeklySummaryDTO summary : summaries) {
+                Row row = sheet.createRow(rowIndex++);
+                int currentColumn = 0;
+                createCell(row, currentColumn++, summary.getFullName(), bodyStyle);
+                createCell(row, currentColumn++, summary.getStudentId() == null ? "" : summary.getStudentId(), bodyStyle);
+
+                Map<String, ResAttendanceWeeklySummaryDTO.LessonTypeSummary> summaryByLessonType = summary
+                        .getLessonTypeSummaries().stream()
+                        .collect(Collectors.toMap(
+                                ResAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                                item -> item,
+                                (first, second) -> first,
+                                LinkedHashMap::new));
+
+                for (String lessonTypeName : lessonTypeColumns.keySet()) {
+                    ResAttendanceWeeklySummaryDTO.LessonTypeSummary lessonTypeSummary = summaryByLessonType
+                            .get(lessonTypeName);
+                    String cellValue = lessonTypeSummary == null ? ""
+                            : Boolean.TRUE.equals(lessonTypeSummary.getAttended()) ? "Đã học" : "Vắng";
+                    createCell(row, currentColumn++, cellValue, bodyStyle);
+                }
+
+                createCell(row, currentColumn++, String.valueOf(summary.getTotalRequiredLessonTypes()), bodyStyle);
+                createCell(row, currentColumn++, String.valueOf(summary.getAttendedLessonTypes()), bodyStyle);
+                createCell(row, currentColumn, String.valueOf(summary.getAbsentLessonTypes()), bodyStyle);
+            }
+
+            for (int i = 0; i <= lessonTypeColumns.size() + 4; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(outputStream);
+            log.info(">>> Weekly absent-only attendance summary Excel exported successfully: schoolYear={}, weekNumber={}, gradeId={}, rowCount={}",
+                    schoolYear, weekNumber, gradeId, summaries.size());
+            return outputStream.toByteArray();
+        } catch (IOException e) {
+            log.error(">>> Failed to export weekly absent-only attendance summary Excel: schoolYear={}, weekNumber={}, gradeId={}",
+                    schoolYear, weekNumber, gradeId, e);
+            throw new IllegalStateException("Khong the xuat file Excel bao cao hoc sinh vang theo tuan", e);
+        }
     }
 
     @Transactional(readOnly = true)
