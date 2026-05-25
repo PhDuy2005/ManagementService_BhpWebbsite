@@ -178,6 +178,34 @@ Notes:
 - Moi item la 1 khung gio hoc trong tuan
 - Hoc sinh dang ky PERIOD co template nay se duoc chon 1 buoi bat ky cho moi lesson type trong tuan
 
+### 4.3 EMPLOYEE_RA_TEMPLATE
+
+| Field | Type | Description |
+|------|------|------------|
+| employee_ra_template_uuid | PK | ID template |
+| employee_ra_template_name | string | Ten template |
+| timetable_template_uuid | FK, unique | Timetable template duoc gan |
+
+Notes:
+- Moi `TIMETABLE_TEMPLATE` co toi da 1 `EMPLOYEE_RA_TEMPLATE`
+- Day la template phan cong nhan su, khong phai du lieu `RECORD_ATTENDANCE`
+
+### 4.4 EMPLOYEE_RA_TEMPLATE_ITEM
+
+| Field | Type | Description |
+|------|------|------------|
+| employee_ra_template_item_uuid | PK | ID item |
+| employee_ra_template_uuid | FK | Template cha |
+| lesson_type_uuid | FK | Loai buoi hoc |
+| user_uuid | FK | Nhan su du kien duoc phan cong |
+| day_of_week | enum | Thu trong tuan |
+| start_time | time | Gio bat dau |
+| sort_order | int | Thu tu hien thi |
+
+Notes:
+- Moi item phai khop voi mot slot da ton tai trong `TIMETABLE_TEMPLATE`
+- `user_uuid` phai la user khong phai `STUDENT`
+
 ## 5. Lesson System
 
 ### 5.1 LESSON_TYPE
@@ -215,6 +243,19 @@ Notes:
 - `LESSON` khong duoc bind cung de tu dong thay doi theo `TIMETABLE_TEMPLATE`
 - Khi tao `STUDY_WEEK`, he thong se sinh `LESSON` tu `TIMETABLE_TEMPLATE` dang active va co `apply_from <= week_start_date`
 - Neu cung mot `grade + school_year` co nhieu template hop le, he thong lay template moi nhat theo `apply_from`
+
+### 5.4 LESSON_EMPLOYEE_ASSIGNMENT
+
+| Field | Type | Description |
+|------|------|------------|
+| lesson_employee_assignment_uuid | PK | ID |
+| lesson_uuid | FK | Lesson |
+| user_uuid | FK | Nhan su duoc phan cong |
+
+Notes:
+- Unique theo cap `(lesson_uuid, user_uuid)`
+- Duoc sinh tu dong khi tao `LESSON` neu `TIMETABLE_TEMPLATE` co `EMPLOYEE_RA_TEMPLATE`
+- Day la du lieu phan cong nhan su, khong phai `RECORD_ATTENDANCE`
 
 ## 6. Attendance
 
@@ -350,4 +391,6 @@ Notes:
 - PERIOD_SETTING = template
 - PERIOD = instance
 - TIMETABLE_TEMPLATE = weekly schedule options
+- EMPLOYEE_RA_TEMPLATE = weekly employee assignment options linked to timetable template
 - LESSON = actual executed schedule snapshot
+- LESSON_EMPLOYEE_ASSIGNMENT = employees pre-assigned to lesson

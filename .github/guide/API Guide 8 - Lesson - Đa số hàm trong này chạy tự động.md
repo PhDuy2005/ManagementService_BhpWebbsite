@@ -2,73 +2,58 @@
 
 ## 1. Mục đích module
 
-Module `Lesson` phục vụ quản lý buổi học thực tế.
+`Lesson` dùng để quản lý **buổi học thực tế**.
 
 Theo nghiệp vụ hiện tại:
-- `Lesson` là snapshot lịch học thực tế
-- `Lesson` thuộc về:
+- `Lesson` là snapshot của tuần học thực tế
+- mỗi lesson thuộc về:
   - một `StudyWeek`
   - một `LessonType`
   - một `Grade`
-- `Lesson` có ngày học, giờ bắt đầu và thời lượng thực tế
+- lesson có:
+  - `lessonDate`
+  - `lessonStartTime`
+  - `realLessonLength`
+  - `employeeAssignments`
 
-`Lesson` có thể được tạo theo 2 nguồn:
-- tự động sinh từ `StudyWeek` dựa trên `TimetableTemplate`
-- tạo / cập nhật thủ công qua API module này
+Lesson có thể xuất hiện theo 2 cách:
+- được sinh tự động từ `StudyWeek` dựa trên `TimetableTemplate`
+- được tạo hoặc cập nhật thủ công qua API module này
 
 ## 2. Ghi chú nghiệp vụ quan trọng
 
 - `Lesson` không bị bind cứng để tự đổi theo `TimetableTemplate`
 - `realLessonLength` là thời lượng thực tế của buổi học
-- với lesson chưa diễn ra, `realLessonLength` có thể bằng `0`
+- nếu lesson chưa diễn ra, `realLessonLength` có thể bằng `0`
 - unique key hiện tại của `Lesson` là:
   - `studyWeekId`
   - `lessonTypeId`
   - `lessonDate`
   - `lessonStartTime`
   - `gradeId`
+- `employeeAssignments` là danh sách nhân sự được phân công trước cho lesson
+- `employeeAssignments` không phải `RecordAttendance`
 
-Nghĩa là trong cùng một `StudyWeek`, không được có 2 lesson trùng hoàn toàn 5 field trên.
+## 3. Base path
 
-## 3. Ghi chú chung cho frontend
+`/api/v1/lessons`
 
-- Base path của module: `/api/v1/lessons`
-- Response thành công được bọc theo `RestResponse`
-- Module này hiện trả danh sách toàn bộ, chưa có phân trang và chưa có filter
-- Có liên quan trực tiếp tới:
-  - `StudyWeek`
-  - `LessonType`
-  - `Grade`
-  - `Attendance`
-  - `RecordAttendance`
+## 4. Cấu trúc dữ liệu chính
 
-## 4. Format response chung
-
-### 4.1 Response thành công
+### 4.1 `ResLessonDTO`
 
 ```json
 {
-  "statusCode": 200,
-  "error": null,
-  "message": "Mo ta API",
-  "data": {}
-}
-```
-
-### 4.2 Cấu trúc `ResLessonDTO`
-
-```json
-{
-  "lesson_uuid": "019dc999-d60d-7607-b06c-baea94cdf4c9",
+  "lesson_uuid": "uuid",
   "study_week": {
-    "week_uuid": "019dc888-d60d-7607-b06c-baea94cdf4c9",
+    "week_uuid": "uuid",
     "week_number": 20,
     "school_year": 2026,
     "week_start_date": "2026-05-17",
     "week_end_date": "2026-05-23"
   },
   "lesson_type": {
-    "lesson_type_uuid": "019dc555-d60d-7607-b06c-baea94cdf4c9",
+    "lesson_type_uuid": "uuid",
     "lesson_type_name": "Đại số 12",
     "lesson_time": 195
   },
@@ -79,6 +64,19 @@ Nghĩa là trong cùng một `StudyWeek`, không được có 2 lesson trùng ho
   "lesson_date": "2026-05-17",
   "lesson_start_time": "07:15:00",
   "real_lesson_length": 0,
+  "employee_assignments": [
+    {
+      "lesson_employee_assignment_uuid": "uuid",
+      "user_uuid": "uuid",
+      "full_name": "Tran Van B",
+      "email": "ta1@example.com",
+      "role_name": "TA",
+      "created_at": "2026-05-25T10:00:00Z",
+      "updated_at": null,
+      "created_by": "system",
+      "updated_by": null
+    }
+  ],
   "created_at": "2026-05-16T10:00:00Z",
   "updated_at": "2026-05-16T10:00:00Z",
   "created_by": "system",
@@ -90,97 +88,49 @@ Nghĩa là trong cùng một `StudyWeek`, không được có 2 lesson trùng ho
 
 ### 5.1 GET `/api/v1/lessons`
 
-#### Mục đích
-Lấy toàn bộ danh sách `Lesson`.
+Mục đích:
+- Lấy toàn bộ danh sách `Lesson`
 
-#### Input format
+Input format:
+- không có request body
 
-Không có request body.
+Output format:
+- mảng `ResLessonDTO`
 
-#### Output format
+Luồng ngắn:
+- nhận request -> truy vấn toàn bộ `LESSON` -> map từng lesson sang DTO, gồm cả `study_week`, `lesson_type`, `grade`, `employee_assignments` -> trả kết quả
 
-Response là mảng `ResLessonDTO`.
-
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Lay danh sach lessons",
-  "data": [
-    {
-      "lesson_uuid": "019dc999-d60d-7607-b06c-baea94cdf4c9",
-      "study_week": {
-        "week_uuid": "019dc888-d60d-7607-b06c-baea94cdf4c9",
-        "week_number": 20,
-        "school_year": 2026,
-        "week_start_date": "2026-05-17",
-        "week_end_date": "2026-05-23"
-      },
-      "lesson_type": {
-        "lesson_type_uuid": "019dc555-d60d-7607-b06c-baea94cdf4c9",
-        "lesson_type_name": "Đại số 12",
-        "lesson_time": 195
-      },
-      "grade": {
-        "id": 3,
-        "name": "K12"
-      },
-      "lesson_date": "2026-05-17",
-      "lesson_start_time": "07:15:00",
-      "real_lesson_length": 0
-    }
-  ]
-}
-```
-
-#### Mô tả luồng
-
-Nhận request -> truy vấn toàn bộ bảng `LESSON` -> map từng lesson sang `ResLessonDTO`, trong đó có lồng `study_week`, `lesson_type`, `grade` -> trả kết quả
-
-#### Exception có thể trả về
-
-- Hiện tại API này không có validate nghiệp vụ riêng
-
----
+Exception có thể trả về:
+- hiện tại không có validate nghiệp vụ riêng
 
 ### 5.2 GET `/api/v1/lessons/{id}`
 
-#### Mục đích
-Lấy chi tiết một `Lesson` theo `UUID`.
+Mục đích:
+- Lấy chi tiết một `Lesson`
 
-#### Input format
+Input format:
+- path variable `id`
 
-Path variable:
-- `id`: `UUID` của lesson
+Output format:
+- `ResLessonDTO`
 
-#### Output format
+Luồng ngắn:
+- nhận `id` -> tìm lesson -> map DTO -> trả kết quả
 
-Response là một `ResLessonDTO`.
-
-#### Mô tả luồng
-
-Nhận `lessonUuid` -> tìm lesson trong DB theo id -> map sang `ResLessonDTO` -> trả kết quả
-
-#### Exception có thể trả về
-
-- `400/404` tùy global exception handler hiện tại
-  - `Lesson with id ... does not exist`
-
----
+Exception có thể trả về:
+- `Lesson with id ... does not exist`
 
 ### 5.3 POST `/api/v1/lessons`
 
-#### Mục đích
-Tạo mới một `Lesson` thủ công.
+Mục đích:
+- Tạo thủ công một `Lesson`
 
-#### Input format
-
-Request body:
+Input format:
 
 ```json
 {
-  "studyWeekId": "019dc888-d60d-7607-b06c-baea94cdf4c9",
-  "lessonTypeId": "019dc555-d60d-7607-b06c-baea94cdf4c9",
+  "studyWeekId": "uuid",
+  "lessonTypeId": "uuid",
   "gradeId": 3,
   "lessonDate": "2026-05-17",
   "lessonStartTime": "07:15:00",
@@ -188,214 +138,131 @@ Request body:
 }
 ```
 
-#### Validate input
+Output format:
+- `ResLessonDTO`
 
-- `studyWeekId`: bắt buộc
-- `lessonTypeId`: bắt buộc
-- `gradeId`: bắt buộc
-- `lessonDate`: bắt buộc
-- `lessonStartTime`: bắt buộc
-- `realLessonLength`: bắt buộc, `>= 0`
+Luồng ngắn:
+- validate body -> kiểm tra trùng unique key -> resolve `StudyWeek`, `LessonType`, `Grade` -> tạo lesson -> lưu DB -> map DTO -> trả kết quả
 
-#### Validate nghiệp vụ khi tạo
+Exception có thể trả về:
+- `studyWeekId khong duoc de trong`
+- `lessonTypeId khong duoc de trong`
+- `gradeId khong duoc de trong`
+- `lessonDate khong duoc de trong`
+- `lessonStartTime khong duoc de trong`
+- `realLessonLength khong duoc de trong`
+- `realLessonLength khong duoc nho hon 0`
+- `Lesson bi trung voi du lieu da ton tai`
+- `Study week with id ... does not exist`
+- `Lesson type with id ... does not exist`
+- `Grade with id ... does not exist`
 
-Backend kiểm tra:
-- `StudyWeek` tồn tại
-- `LessonType` tồn tại
-- `Grade` tồn tại
-- không bị trùng với lesson đã có theo unique key:
-  - `studyWeekId`
-  - `lessonTypeId`
-  - `lessonDate`
-  - `lessonStartTime`
-  - `gradeId`
-
-#### Output format
-
-Response là một `ResLessonDTO`.
-
-#### Mô tả luồng
-
-Tạo lesson -> validate request body -> kiểm tra unique key của lesson -> resolve `StudyWeek`, `LessonType`, `Grade` từ DB -> tạo entity `Lesson` với `lessonDate`, `lessonStartTime`, `realLessonLength` -> lưu xuống DB -> map sang `ResLessonDTO` -> trả kết quả
-
-#### Exception có thể trả về
-
-- `400 Bad Request`
-  - `studyWeekId khong duoc de trong`
-  - `lessonTypeId khong duoc de trong`
-  - `gradeId khong duoc de trong`
-  - `lessonDate khong duoc de trong`
-  - `lessonStartTime khong duoc de trong`
-  - `realLessonLength khong duoc de trong`
-  - `realLessonLength khong duoc nho hon 0`
-  - `Lesson bi trung voi du lieu da ton tai`
-- `400/404` tùy global exception handler hiện tại
-  - `Study week with id ... does not exist`
-  - `Lesson type with id ... does not exist`
-  - `Grade with id ... does not exist`
-
-#### Ghi chú cho frontend
-
-- Nếu lesson chưa bắt đầu, nên gửi `realLessonLength = 0`
-
----
+Ghi chú:
+- nếu lesson chưa bắt đầu, nên gửi `realLessonLength = 0`
+- API create tay này không tự sinh `employeeAssignments`
 
 ### 5.4 PUT `/api/v1/lessons/{id}`
 
-#### Mục đích
-Cập nhật một `Lesson`.
+Mục đích:
+- Cập nhật một `Lesson`
 
-#### Input format
+Input format:
+- path variable `id`
+- request body partial update
 
-Path variable:
-- `id`: `UUID` của lesson
+Output format:
+- `ResLessonDTO`
 
-Request body:
+Luồng ngắn:
+- tìm lesson hiện tại -> resolve dữ liệu sau update -> kiểm tra trùng unique key -> cập nhật entity -> lưu DB -> map DTO -> trả kết quả
 
-```json
-{
-  "studyWeekId": "019dc888-d60d-7607-b06c-baea94cdf4c9",
-  "lessonTypeId": "019dc555-d60d-7607-b06c-baea94cdf4c9",
-  "gradeId": 3,
-  "lessonDate": "2026-05-17",
-  "lessonStartTime": "08:00:00",
-  "realLessonLength": 180
-}
-```
+Exception có thể trả về:
+- `realLessonLength khong duoc nho hon 0`
+- `Lesson bi trung voi du lieu da ton tai`
+- `Lesson with id ... does not exist`
+- `Study week with id ... does not exist`
+- `Lesson type with id ... does not exist`
+- `Grade with id ... does not exist`
 
-#### Validate input
-
-- tất cả field đều optional
-- nếu có `realLessonLength` thì phải `>= 0`
-
-#### Validate nghiệp vụ khi update
-
-Backend sẽ:
-- lấy giá trị mới từ request nếu có
-- nếu không có thì giữ giá trị cũ
-- sau đó kiểm tra lại unique key của lesson
-- nếu `studyWeekId`, `lessonTypeId` hoặc `gradeId` mới được gửi thì backend sẽ resolve lại entity tương ứng
-
-#### Output format
-
-Response là một `ResLessonDTO`.
-
-#### Mô tả luồng
-
-Cập nhật lesson -> tìm lesson hiện tại theo id -> resolve lại `StudyWeek`, `LessonType`, `Grade`, `lessonDate`, `lessonStartTime`, `realLessonLength` sau update -> kiểm tra unique key mới có bị trùng không -> cập nhật entity `Lesson` -> lưu DB -> map sang `ResLessonDTO` -> trả kết quả
-
-#### Exception có thể trả về
-
-- `400 Bad Request`
-  - `realLessonLength khong duoc nho hon 0`
-  - `Lesson bi trung voi du lieu da ton tai`
-- `400/404` tùy global exception handler hiện tại
-  - `Lesson with id ... does not exist`
-  - `Study week with id ... does not exist`
-  - `Lesson type with id ... does not exist`
-  - `Grade with id ... does not exist`
-
-#### Ghi chú cho frontend
-
-- Đây là update kiểu partial update
-- Có thể dùng để cập nhật `realLessonLength` sau khi buổi học đã kết thúc
-
----
+Ghi chú:
+- đây là partial update
+- có thể dùng để cập nhật `realLessonLength` sau khi buổi học kết thúc
+- API này không quản lý trực tiếp `employeeAssignments`
 
 ### 5.5 DELETE `/api/v1/lessons/{id}`
 
-#### Mục đích
-Xóa một `Lesson`.
+Mục đích:
+- Xóa một `Lesson`
 
-#### Input format
+Input format:
+- path variable `id`
 
-Path variable:
-- `id`: `UUID` của lesson
-
-#### Output format
-
-HTTP status:
+Output format:
 - `204 No Content`
 
-Body:
-- không có body
+Luồng ngắn:
+- nhận `id` -> tìm lesson -> xóa toàn bộ `LessonEmployeeAssignment` của lesson đó -> xóa lesson -> trả `204`
 
-#### Mô tả luồng
-
-Nhận `lessonUuid` -> tìm lesson trong DB theo id -> xóa lesson -> trả `204 No Content`
-
-#### Exception có thể trả về
-
-- `400/404` tùy global exception handler hiện tại
-  - `Lesson with id ... does not exist`
-- Ngoài ra, nếu DB đang có ràng buộc dữ liệu vận hành liên quan tới lesson như:
+Exception có thể trả về:
+- `Lesson with id ... does not exist`
+- ngoài ra có thể fail ở tầng persistence nếu lesson đã có dữ liệu vận hành như:
   - `Attendance`
   - `RecordAttendance`
   - `Penalty`
-  thì thao tác xóa có thể fail ở tầng persistence / database tùy quan hệ thực tế
-
-#### Ghi chú cho frontend
-
-- Service hiện tại chưa chủ động chặn xóa lesson đã có dữ liệu vận hành
-- Vì vậy frontend nên coi đây là thao tác có rủi ro và chỉ cho phép ở các lesson chưa vận hành nếu muốn an toàn
 
 ## 6. Luồng liên quan sang module khác
 
 ### 6.1 Liên quan tới `StudyWeek`
 
-Phần lớn lesson trong hệ thống được sinh ra từ `StudyWeek`, không phải từ API tạo tay.
+Phần lớn lesson trong hệ thống được sinh từ `StudyWeek`.
 
 Luồng ngắn:
 1. tạo `StudyWeek`
-2. backend tìm `TimetableTemplate` đang hiệu lực
-3. backend sinh `Lesson` cho từng slot hợp lệ trong tuần
+2. backend chọn `TimetableTemplate` hiệu lực
+3. backend sinh `Lesson` cho từng slot trong tuần
 
-Nghĩa là API `POST /api/v1/lessons` chủ yếu là đường thao tác tay khi cần bổ sung hoặc chỉnh dữ liệu.
+### 6.2 Liên quan tới `Employee RA Template`
 
-### 6.2 Liên quan tới `Attendance`
+Khi `StudyWeek` sinh `Lesson`, backend còn:
+1. dò `EmployeeRATemplate` gắn với `TimetableTemplate`
+2. tìm item cùng:
+   - `lessonType`
+   - `dayOfWeek`
+   - `startTime`
+3. sinh `LessonEmployeeAssignment`
+
+Nghĩa là:
+- `employeeAssignments` trong response lesson là dữ liệu phân công tự động
+- không phải `RecordAttendance`
+
+### 6.3 Liên quan tới `Attendance`
 
 `Attendance` của học sinh được ghi theo cặp:
 - `Student + Lesson`
 
-### 6.3 Liên quan tới `RecordAttendance`
+### 6.4 Liên quan tới `RecordAttendance`
 
-`RecordAttendance` của đối tượng không phải học sinh cũng gắn với `Lesson`.
+`RecordAttendance` của non-student cũng gắn với `Lesson`.
 
-Vì vậy:
-- chỉnh hoặc xóa lesson đã vận hành có thể ảnh hưởng dữ liệu nghiệp vụ khác
+Khác biệt:
+- `employeeAssignments` = ai được phân công trước
+- `recordAttendance` = ai đã tham gia thực tế và được chấm công
 
-## 7. Luồng frontend đề xuất
+## 7. Gợi ý frontend
 
-### 7.1 Màn hình danh sách lesson
+Luồng hợp lý:
+1. lấy lesson list hoặc lesson detail
+2. hiển thị `employeeAssignments`
+3. khi buổi học diễn ra, từ lesson đó tạo:
+   - `Attendance` cho học sinh
+   - `RecordAttendance` cho non-student
 
-1. Gọi `GET /api/v1/lessons`
-2. Hiển thị theo:
-   - tuần học
-   - loại buổi học
-   - grade
-   - ngày giờ
-   - thời lượng thực tế
+## 8. Tóm tắt endpoint
 
-### 7.2 Màn hình cập nhật lesson sau khi dạy xong
-
-1. Gọi `GET /api/v1/lessons/{id}`
-2. Chỉnh `realLessonLength`
-3. Gọi `PUT /api/v1/lessons/{id}`
-
-### 7.3 Tạo lesson thủ công
-
-1. Chọn `StudyWeek`
-2. Chọn `LessonType`
-3. Chọn `Grade`
-4. Nhập ngày, giờ và `realLessonLength = 0` nếu lesson chưa diễn ra
-5. Gọi `POST /api/v1/lessons`
-
-## 8. Danh sách endpoint tóm tắt
-
-| Method | Path                   | Mục đích             |
-| ------ | ---------------------- | -------------------- |
-| GET    | `/api/v1/lessons`      | Lấy danh sách lesson |
-| GET    | `/api/v1/lessons/{id}` | Lấy chi tiết lesson  |
-| POST   | `/api/v1/lessons`      | Tạo lesson           |
-| PUT    | `/api/v1/lessons/{id}` | Cập nhật lesson      |
-| DELETE | `/api/v1/lessons/{id}` | Xóa lesson           |
+| Method | Path | Mục đích |
+|---|---|---|
+| GET | `/api/v1/lessons` | Lấy danh sách lesson |
+| GET | `/api/v1/lessons/{id}` | Lấy chi tiết lesson |
+| POST | `/api/v1/lessons` | Tạo lesson |
+| PUT | `/api/v1/lessons/{id}` | Cập nhật lesson |
+| DELETE | `/api/v1/lessons/{id}` | Xóa lesson |
