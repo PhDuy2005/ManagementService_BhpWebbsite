@@ -5,7 +5,9 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -94,5 +96,21 @@ public class RecordAttendanceController {
         log.info(">>> RecordAttendanceController.getWeeklySummaryForAllNonStudents called: schoolYear={}, weekNumber={}",
                 schoolYear, weekNumber);
         return ResponseEntity.ok(recordAttendanceService.fetchWeeklySummaryForAllNonStudents(schoolYear, weekNumber));
+    }
+
+    @GetMapping("/weekly-summary/export")
+    @ApiMessage("Xuat bao cao cham cong theo tuan cho toan bo user khong phai student")
+    public ResponseEntity<byte[]> exportWeeklySummaryForAllNonStudents(
+            @RequestParam("schoolYear") Integer schoolYear,
+            @RequestParam("weekNumber") Integer weekNumber) {
+        log.info(">>> RecordAttendanceController.exportWeeklySummaryForAllNonStudents called: schoolYear={}, weekNumber={}",
+                schoolYear, weekNumber);
+        byte[] fileBytes = recordAttendanceService.exportWeeklySummaryForAllNonStudentsAsExcel(schoolYear, weekNumber);
+        String fileName = "record-attendance-weekly-summary-" + schoolYear + "-week-" + weekNumber + ".xlsx";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .contentType(MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(fileBytes);
     }
 }

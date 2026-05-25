@@ -1,13 +1,29 @@
 package com.DoAn1.ManagementService.service;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.apache.poi.ss.usermodel.BorderStyle;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.VerticalAlignment;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,9 +35,11 @@ import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResRecordAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.domain.table.Lesson;
 import com.DoAn1.ManagementService.domain.table.RecordAttendance;
+import com.DoAn1.ManagementService.domain.table.StudyWeek;
 import com.DoAn1.ManagementService.domain.table.User;
 import com.DoAn1.ManagementService.repository.LessonRepository;
 import com.DoAn1.ManagementService.repository.RecordAttendanceRepository;
+import com.DoAn1.ManagementService.repository.StudyWeekRepository;
 import com.DoAn1.ManagementService.repository.UserRepository;
 import com.DoAn1.ManagementService.util.error.IdInvalidException;
 
@@ -33,12 +51,14 @@ public class RecordAttendanceService {
     private final RecordAttendanceRepository recordAttendanceRepository;
     private final UserRepository userRepository;
     private final LessonRepository lessonRepository;
+    private final StudyWeekRepository studyWeekRepository;
 
     public RecordAttendanceService(RecordAttendanceRepository recordAttendanceRepository, UserRepository userRepository,
-            LessonRepository lessonRepository) {
+            LessonRepository lessonRepository, StudyWeekRepository studyWeekRepository) {
         this.recordAttendanceRepository = recordAttendanceRepository;
         this.userRepository = userRepository;
         this.lessonRepository = lessonRepository;
+        this.studyWeekRepository = studyWeekRepository;
     }
 
     private User resolveUser(UUID userUuid) {
@@ -157,6 +177,210 @@ public class RecordAttendanceService {
                 .totalLessonTime(weekRecords.stream().mapToInt(RecordAttendance::getLessonTime).sum())
                 .totalOvertime(weekRecords.stream().mapToInt(RecordAttendance::getOvertime).sum())
                 .build();
+    }
+
+    private StudyWeek resolveStudyWeek(Integer schoolYear, Integer weekNumber) {
+        log.debug(">>> Resolving study week for record attendance export: schoolYear={}, weekNumber={}", schoolYear,
+                weekNumber);
+        return studyWeekRepository.findByWeekNumberAndSchoolYear(weekNumber, schoolYear)
+                .orElseThrow(() -> new IdInvalidException(
+                        "Study week with weekNumber " + weekNumber + " and schoolYear " + schoolYear
+                                + " does not exist"));
+    }
+
+    private String formatHoursFromMinutes(Integer minutes) {
+        if (minutes == null) {
+            return "0";
+        }
+        double hours = minutes / 60.0;
+        if (Math.floor(hours) == hours) {
+            return Long.toString((long) hours);
+        }
+        String text = String.format(java.util.Locale.US, "%.2f", hours);
+        if (text.contains(".")) {
+            text = text.replaceAll("0+$", "").replaceAll("\\.$", "");
+        }
+        return text;
+    }
+
+    private int roundMinutesToQuarterHour(Integer minutes) {
+        if (minutes == null) {
+            return 0;
+        }
+        if (minutes >= 0) {
+            return (int) (Math.ceil(minutes / 15.0) * 15);
+        }
+        return (int) (Math.ceil(minutes / 15.0) * 15);
+    }
+
+    private int sumRoundedLessonMinutes(List<ResRecordAttendanceDTO> records) {
+        return records.stream()
+                .map(ResRecordAttendanceDTO::getLessonTime)
+                .mapToInt(this::roundMinutesToQuarterHour)
+                .sum();
+    }
+
+    private int sumRoundedOvertimeMinutes(List<ResRecordAttendanceDTO> records) {
+        return records.stream()
+                .map(ResRecordAttendanceDTO::getOvertime)
+                .mapToInt(this::roundMinutesToQuarterHour)
+                .sum();
+    }
+
+    private Cell createCell(Row row, int columnIndex, String value, CellStyle style) {
+        Cell cell = row.createCell(columnIndex);
+        cell.setCellValue(value);
+        if (style != null) {
+            cell.setCellStyle(style);
+        }
+        return cell;
+    }
+
+    private CellStyle buildInfoLabelStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        style.setFont(font);
+        return style;
+    }
+
+    private CellStyle buildTitleStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 14);
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.LEFT);
+        return style;
+    }
+
+    private CellStyle buildHeaderStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        style.setFillForegroundColor(IndexedColors.GREY_25_PERCENT.getIndex());
+        style.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        return style;
+    }
+
+    private CellStyle buildBodyStyle(XSSFWorkbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
+        return style;
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportWeeklySummaryForAllNonStudentsAsExcel(Integer schoolYear, Integer weekNumber) {
+        log.info(">>> Exporting record attendance weekly summary to Excel: schoolYear={}, weekNumber={}", schoolYear,
+                weekNumber);
+        StudyWeek studyWeek = resolveStudyWeek(schoolYear, weekNumber);
+        List<ResRecordAttendanceWeeklySummaryDTO> summaries = fetchWeeklySummaryForAllNonStudents(schoolYear, weekNumber);
+
+        Map<String, String> lessonTypeColumns = summaries.stream()
+                .flatMap(summary -> summary.getLessonTypeSummaries().stream())
+                .sorted(Comparator.comparing(ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName))
+                .collect(Collectors.toMap(
+                        ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                        ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                        (first, second) -> first,
+                        LinkedHashMap::new));
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+            XSSFSheet sheet = workbook.createSheet("Weekly Summary");
+            CellStyle titleStyle = buildTitleStyle(workbook);
+            CellStyle infoLabelStyle = buildInfoLabelStyle(workbook);
+            CellStyle headerStyle = buildHeaderStyle(workbook);
+            CellStyle bodyStyle = buildBodyStyle(workbook);
+
+            createCell(sheet.createRow(0), 0, "BÁO CÁO CHẤM CÔNG THEO TUẦN", titleStyle);
+
+            Row row2 = sheet.createRow(1);
+            createCell(row2, 0, "Năm học", infoLabelStyle);
+            createCell(row2, 1, String.valueOf(schoolYear), null);
+
+            Row row3 = sheet.createRow(2);
+            createCell(row3, 0, "Tuần", infoLabelStyle);
+            createCell(row3, 1, String.valueOf(weekNumber), null);
+
+            Row row4 = sheet.createRow(3);
+            createCell(row4, 0, "Ngày bắt đầu", infoLabelStyle);
+            createCell(row4, 1, String.valueOf(studyWeek.getStartDate()), null);
+
+            Row row5 = sheet.createRow(4);
+            createCell(row5, 0, "Ngày kết thúc", infoLabelStyle);
+            createCell(row5, 1, String.valueOf(studyWeek.getEndDate()), null);
+
+            Row row6 = sheet.createRow(5);
+            createCell(row6, 0, "Ngày xuất báo cáo", infoLabelStyle);
+            createCell(row6, 1, String.valueOf(LocalDate.now()), null);
+
+            Row headerRow = sheet.createRow(7);
+            int columnIndex = 0;
+            createCell(headerRow, columnIndex++, "Họ và tên", headerStyle);
+            for (String lessonTypeName : lessonTypeColumns.keySet()) {
+                createCell(headerRow, columnIndex++, lessonTypeName, headerStyle);
+            }
+            createCell(headerRow, columnIndex++, "Tổng giờ làm", headerStyle);
+            createCell(headerRow, columnIndex++, "Tổng số ca có chấm công", headerStyle);
+            createCell(headerRow, columnIndex, "Tổng giờ OT", headerStyle);
+
+            int rowIndex = 8;
+            for (ResRecordAttendanceWeeklySummaryDTO summary : summaries) {
+                Row row = sheet.createRow(rowIndex++);
+                int currentColumn = 0;
+                createCell(row, currentColumn++, summary.getFullName(), bodyStyle);
+
+                Map<String, ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary> summaryByLessonType = summary
+                        .getLessonTypeSummaries().stream()
+                        .collect(Collectors.toMap(
+                                ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary::getLessonTypeName,
+                                item -> item,
+                                (first, second) -> first,
+                                LinkedHashMap::new));
+
+                for (String lessonTypeName : lessonTypeColumns.keySet()) {
+                    ResRecordAttendanceWeeklySummaryDTO.LessonTypeSummary lessonTypeSummary = summaryByLessonType
+                            .get(lessonTypeName);
+                    String cellValue = lessonTypeSummary == null ? "0|0"
+                            : formatHoursFromMinutes(sumRoundedLessonMinutes(lessonTypeSummary.getRecords())) + "|"
+                                    + formatHoursFromMinutes(sumRoundedOvertimeMinutes(lessonTypeSummary.getRecords()));
+                    createCell(row, currentColumn++, cellValue, bodyStyle);
+                }
+
+                List<ResRecordAttendanceDTO> allRecords = summary.getLessonTypeSummaries().stream()
+                        .flatMap(item -> item.getRecords().stream())
+                        .toList();
+                int totalRoundedLessonMinutes = sumRoundedLessonMinutes(allRecords);
+                int totalRoundedOvertimeMinutes = sumRoundedOvertimeMinutes(allRecords);
+                createCell(row, currentColumn++, formatHoursFromMinutes(totalRoundedLessonMinutes), bodyStyle);
+                createCell(row, currentColumn++, String.valueOf(summary.getTotalRecords()), bodyStyle);
+                createCell(row, currentColumn, formatHoursFromMinutes(totalRoundedOvertimeMinutes), bodyStyle);
+            }
+
+            for (int i = 0; i <= lessonTypeColumns.size() + 3; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(outputStream);
+            log.info(">>> Record attendance weekly summary Excel exported successfully: schoolYear={}, weekNumber={}, userCount={}",
+                    schoolYear, weekNumber, summaries.size());
+            return outputStream.toByteArray();
+        } catch (IOException e) {
+            log.error(">>> Failed to export record attendance weekly summary Excel: schoolYear={}, weekNumber={}",
+                    schoolYear, weekNumber, e);
+            throw new IllegalStateException("Khong the xuat file Excel bao cao cham cong theo tuan", e);
+        }
     }
 
     @Transactional

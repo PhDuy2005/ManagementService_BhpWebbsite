@@ -271,7 +271,54 @@ Ghi chú:
   - `totalRecords = 0`
   - `totalLessonTime = 0`
   - `totalOvertime = 0`
-  - `lessonTypeSummaries = []`
+- `lessonTypeSummaries = []`
+
+### 6.8 GET `/api/v1/record-attendances/weekly-summary/export`
+
+Mục đích:
+- Xuất báo cáo chấm công theo tuần cho toàn bộ user không phải student dưới dạng file `.xlsx`
+
+Input format:
+- query params:
+  - `schoolYear`
+  - `weekNumber`
+
+Output format:
+- file Excel `.xlsx`
+- content type:
+  - `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+
+Tên file trả về:
+- `record-attendance-weekly-summary-{schoolYear}-week-{weekNumber}.xlsx`
+
+Luồng ngắn:
+- nhận `schoolYear`, `weekNumber`
+- tìm `StudyWeek` tương ứng để lấy:
+  - `startDate`
+  - `endDate`
+- gọi lại logic weekly summary hiện có của module `RecordAttendance`
+- tạo workbook Excel
+- ghi phần thông tin đầu file:
+  - `A1`: `BÁO CÁO CHẤM CÔNG THEO TUẦN`
+  - `A2/B2`: `Năm học` / giá trị `schoolYear`
+  - `A3/B3`: `Tuần` / giá trị `weekNumber`
+  - `A4/B4`: `Ngày bắt đầu` / `startDate`
+  - `A5/B5`: `Ngày kết thúc` / `endDate`
+  - `A6/B6`: `Ngày xuất báo cáo` / ngày hiện tại
+- từ dòng 8:
+  - cột A là `Họ và tên`
+  - từ cột B trở đi là tên từng `lessonType`
+  - giao giữa `{user_fullname, lessonType}` có format:
+    - `tổng giờ làm|tổng giờ OT`
+  - sau các cột `lessonType` là:
+    - `Tổng giờ làm`
+    - `Tổng số ca có chấm công`
+    - `Tổng giờ OT`
+- trả file cho client
+
+Exception có thể trả về:
+- `Study week with weekNumber ... and schoolYear ... does not exist`
+- `Khong the xuat file Excel bao cao cham cong theo tuan`
 
 ## 7. Cách hiểu `lessonTime` và `overtime`
 
@@ -304,3 +351,4 @@ Lưu ý:
 | DELETE | `/api/v1/record-attendances/{id}` | Xóa record attendance |
 | GET | `/api/v1/record-attendances/user/{userUuid}/weekly-summary` | Thống kê tuần cho một user |
 | GET | `/api/v1/record-attendances/weekly-summary` | Thống kê tuần cho toàn bộ non-student user |
+| GET | `/api/v1/record-attendances/weekly-summary/export` | Xuất báo cáo tuần ra file Excel |
