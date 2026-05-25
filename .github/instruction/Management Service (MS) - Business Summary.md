@@ -80,11 +80,28 @@ Chuc nang:
 - Luu cac khung gio hoc co the chon trong tuan
 - Gan theo grade, schoolYear va applyFrom
 - PERIOD tham chieu den template nay de hoc sinh xem cac option lich hoc
+- Co the gan kem template phan cong nhan su cho tung khung gio
 
 Rule nghiep vu:
 - Template lich tuan doc lap voi LESSON
 - Neu sua template, cac lesson da dien ra khong duoc bi thay doi nguoc
 - Trong moi lesson type, hoc sinh co the chon 1 buoi bat ky de di hoc trong tuan
+
+### 3.4.1 Employee RA Template
+
+Chuc nang:
+- Gan lien voi `TimetableTemplate`
+- Dinh nghia nhan su nao du kien phu trach tung slot hoc trong tuan
+- Moi item mo ta:
+  - `lessonType`
+  - `dayOfWeek`
+  - `startTime`
+  - `user` khong phai `STUDENT`
+
+Rule nghiep vu:
+- `Employee RA Template` la template phan cong, khong phai `RecordAttendance`
+- Khi tao `StudyWeek`, he thong sinh `Lesson` nhu cu va dong thoi sinh phan cong nhan su cho `Lesson`
+- Phan cong nhan su thuc te cua lesson duoc luu thanh `LessonEmployeeAssignment`
 
 ### 3.5 Study Week va Lesson
 
@@ -97,6 +114,7 @@ Lesson:
 - Thuoc 1 lesson type
 - Co ngay hoc va gio hoc cu the
 - La du lieu thuc te / snapshot
+- Co the co danh sach nhan su duoc phan cong truoc cho buoi hoc
 
 ### 3.6 Attendance
 
@@ -115,6 +133,7 @@ Chuc nang:
 - Doi tuong ap dung hien tai: user co role khac `STUDENT`
 - Co thong ke theo tuan cho tung user va toan bo non-student user, nhom theo `LessonType`
 - `overtime` co the am de the hien di tre / ve som
+- `RECORD_ATTENDANCE` doc lap voi du lieu phan cong nhan su cua lesson
 
 ### 3.8 Penalty
 
@@ -147,8 +166,11 @@ Chuc nang:
 
 - `PERIOD_SETTING` la template cua `PERIOD`
 - `TIMETABLE_TEMPLATE` la template lich hoc tuan
+- `EMPLOYEE_RA_TEMPLATE` la template phan cong nhan su di kem `TIMETABLE_TEMPLATE`
 - `LESSON` la lich hoc thuc te, doc lap voi template
+- `LESSON_EMPLOYEE_ASSIGNMENT` la danh sach nhan su duoc gan truoc cho lesson
 - Khi tao `STUDY_WEEK`, he thong tu dong sinh `LESSON` tu `TIMETABLE_TEMPLATE` dang co hieu luc
+- Khi tao `STUDY_WEEK`, he thong tu dong sinh `LESSON_EMPLOYEE_ASSIGNMENT` dua tren `EMPLOYEE_RA_TEMPLATE` neu co
 - `STUDENT.debt = sum(PERIOD.debt)`
 - `student_first_enroll_date` chi duoc set 1 lan
 

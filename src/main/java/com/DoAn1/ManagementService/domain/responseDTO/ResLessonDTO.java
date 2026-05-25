@@ -3,6 +3,7 @@ package com.DoAn1.ManagementService.domain.responseDTO;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -37,6 +38,9 @@ public class ResLessonDTO {
 
     @JsonProperty("real_lesson_length")
     private Integer realLessonLength;
+
+    @JsonProperty("employee_assignments")
+    private List<ResLessonEmployeeAssignmentDTO> employeeAssignments;
 
     @JsonProperty("created_at")
     private Instant createdAt;

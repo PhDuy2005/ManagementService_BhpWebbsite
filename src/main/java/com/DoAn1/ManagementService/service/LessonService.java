@@ -12,13 +12,16 @@ import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateLessonDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResLessonDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLessonEmployeeAssignmentDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResLessonTypeDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResStudyWeekDTO;
 import com.DoAn1.ManagementService.domain.table.Grade;
 import com.DoAn1.ManagementService.domain.table.Lesson;
+import com.DoAn1.ManagementService.domain.table.LessonEmployeeAssignment;
 import com.DoAn1.ManagementService.domain.table.LessonType;
 import com.DoAn1.ManagementService.domain.table.StudyWeek;
 import com.DoAn1.ManagementService.repository.GradeRepository;
+import com.DoAn1.ManagementService.repository.LessonEmployeeAssignmentRepository;
 import com.DoAn1.ManagementService.repository.LessonRepository;
 import com.DoAn1.ManagementService.repository.LessonTypeRepository;
 import com.DoAn1.ManagementService.repository.StudyWeekRepository;
@@ -31,13 +34,30 @@ public class LessonService {
     private final StudyWeekRepository studyWeekRepository;
     private final LessonTypeRepository lessonTypeRepository;
     private final GradeRepository gradeRepository;
+    private final LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository;
 
     public LessonService(LessonRepository lessonRepository, StudyWeekRepository studyWeekRepository,
-            LessonTypeRepository lessonTypeRepository, GradeRepository gradeRepository) {
+            LessonTypeRepository lessonTypeRepository, GradeRepository gradeRepository,
+            LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository) {
         this.lessonRepository = lessonRepository;
         this.studyWeekRepository = studyWeekRepository;
         this.lessonTypeRepository = lessonTypeRepository;
         this.gradeRepository = gradeRepository;
+        this.lessonEmployeeAssignmentRepository = lessonEmployeeAssignmentRepository;
+    }
+
+    private ResLessonEmployeeAssignmentDTO convertAssignmentToDTO(LessonEmployeeAssignment assignment) {
+        return ResLessonEmployeeAssignmentDTO.builder()
+                .id(assignment.getId())
+                .userUuid(assignment.getUser().getId())
+                .fullName(assignment.getUser().getFullName())
+                .email(assignment.getUser().getEmail())
+                .roleName(assignment.getUser().getRole() == null ? null : assignment.getUser().getRole().getName())
+                .createdAt(assignment.getCreatedAt())
+                .updatedAt(assignment.getUpdatedAt())
+                .createdBy(assignment.getCreatedBy())
+                .updatedBy(assignment.getUpdatedBy())
+                .build();
     }
 
     private StudyWeek resolveStudyWeek(UUID studyWeekId) {
@@ -103,6 +123,10 @@ public class LessonService {
                 .lessonDate(lesson.getLessonDate())
                 .lessonStartTime(lesson.getLessonStartTime())
                 .realLessonLength(lesson.getRealLessonLength())
+                .employeeAssignments(lesson.getEmployeeAssignments() == null ? List.of()
+                        : lesson.getEmployeeAssignments().stream()
+                                .map(this::convertAssignmentToDTO)
+                                .toList())
                 .createdAt(lesson.getCreatedAt())
                 .updatedAt(lesson.getUpdatedAt())
                 .createdBy(lesson.getCreatedBy())
@@ -184,6 +208,7 @@ public class LessonService {
         log.info(">>> Deleting lesson: id={}", id);
         Lesson lesson = lessonRepository.findById(id)
                 .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
+        lessonEmployeeAssignmentRepository.deleteByLessonId(id);
         lessonRepository.delete(lesson);
         log.info(">>> Lesson deleted successfully: id={}", id);
     }
