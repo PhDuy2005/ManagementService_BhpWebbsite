@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,8 +32,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateAttendanceDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqBulkCreateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResBulkAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLessonAttendanceCandidateDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklyLessonGroupedDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.domain.table.Attendance;
@@ -182,6 +186,53 @@ public class AttendanceService {
                 .build();
     }
 
+    private ResAttendanceDTO.PreviousAttendanceInfo resolvePreviousAttendanceInfoForStudentAndLesson(Student student,
+            Lesson lesson) {
+        List<Attendance> previousAttendances = attendanceRepository.findPreviousAttendancesInSameWeekAndLessonType(
+                student.getId(),
+                lesson.getStudyWeek().getId(),
+                lesson.getLessonType().getId(),
+                lesson.getLessonDate(),
+                lesson.getLessonStartTime(),
+                null,
+                PageRequest.of(0, 1));
+        if (previousAttendances.isEmpty()) {
+            return null;
+        }
+        Attendance previousAttendance = previousAttendances.get(0);
+        return ResAttendanceDTO.PreviousAttendanceInfo.builder()
+                .attendanceUuid(previousAttendance.getId())
+                .lessonUuid(previousAttendance.getLesson().getId())
+                .attendanceTime(previousAttendance.getAttendanceTime())
+                .lessonDate(previousAttendance.getLesson().getLessonDate())
+                .lessonStartTime(previousAttendance.getLesson().getLessonStartTime())
+                .build();
+    }
+
+    private Attendance createAttendanceEntity(Student student, Lesson lesson, LocalDateTime attendanceTime) {
+        validateUniqueAttendance(null, student.getId(), lesson.getId());
+        validateAttendanceBusiness(student, lesson);
+
+        return Attendance.builder()
+                .student(student)
+                .lesson(lesson)
+                .attendanceTime(attendanceTime != null ? attendanceTime : LocalDateTime.now())
+                .build();
+    }
+
+    private List<String> parseStudentIds(String studentIdsRaw) {
+        if (studentIdsRaw == null || studentIdsRaw.isBlank()) {
+            return List.of();
+        }
+        return studentIdsRaw.lines()
+                .flatMap(line -> java.util.Arrays.stream(line.split("[,;\\s]+")))
+                .map(String::trim)
+                .filter(item -> !item.isBlank())
+                .collect(Collectors.collectingAndThen(
+                        Collectors.toCollection(LinkedHashSet::new),
+                        ArrayList::new));
+    }
+
     private Map<UUID, LessonType> resolveRequiredLessonTypesForWeek(Student student, Integer schoolYear, Integer weekNumber) {
         List<Period> activePeriods = periodRepository.findByStudentIdAndSchoolYear(student.getId(), schoolYear).stream()
                 .filter(period -> weekNumber >= period.getPeriodStartWeek()
@@ -292,14 +343,7 @@ public class AttendanceService {
         log.info(">>> Creating attendance: userUuid={}, lessonUuid={}", request.getUserUuid(), request.getLessonUuid());
         Student student = resolveStudent(request.getUserUuid());
         Lesson lesson = resolveLesson(request.getLessonUuid());
-        validateUniqueAttendance(null, student.getId(), lesson.getId());
-        validateAttendanceBusiness(student, lesson);
-
-        Attendance attendance = Attendance.builder()
-                .student(student)
-                .lesson(lesson)
-                .attendanceTime(request.getAttendanceTime() != null ? request.getAttendanceTime() : LocalDateTime.now())
-                .build();
+        Attendance attendance = createAttendanceEntity(student, lesson, request.getAttendanceTime());
 
         Attendance savedAttendance = attendanceRepository.save(attendance);
         log.info(">>> Attendance created successfully: id={}, studentId={}, lessonId={}", savedAttendance.getId(),
@@ -354,6 +398,59 @@ public class AttendanceService {
                 .orElseThrow(() -> new IdInvalidException("Attendance with id " + id + " does not exist"));
         attendanceRepository.delete(attendance);
         log.info(">>> Attendance deleted successfully: id={}", id);
+    }
+
+    @Transactional
+    public ResBulkAttendanceDTO createBulkAttendance(ReqBulkCreateAttendanceDTO request) {
+        log.info(">>> Creating bulk attendance: lessonUuid={}", request.getLessonUuid());
+        Lesson lesson = resolveLesson(request.getLessonUuid());
+        List<String> requestedStudentIds = parseStudentIds(request.getStudentIds());
+        if (requestedStudentIds.isEmpty()) {
+            throw new IllegalArgumentException("studentIds khong duoc de trong");
+        }
+
+        Map<String, Student> studentMap = studentRepository
+                .findByStudentIdInAndSchoolYear(requestedStudentIds, lesson.getStudyWeek().getSchoolYear()).stream()
+                .collect(Collectors.toMap(Student::getStudentId, student -> student, (first, second) -> first));
+
+        List<ResAttendanceDTO> successes = new ArrayList<>();
+        List<ResBulkAttendanceDTO.FailureItem> failures = new ArrayList<>();
+
+        for (String studentId : requestedStudentIds) {
+            Student student = studentMap.get(studentId);
+            if (student == null) {
+                failures.add(ResBulkAttendanceDTO.FailureItem.builder()
+                        .studentId(studentId)
+                        .message("Student with student_id " + studentId + " and schoolYear "
+                                + lesson.getStudyWeek().getSchoolYear() + " does not exist")
+                        .build());
+                continue;
+            }
+
+            try {
+                Attendance attendance = createAttendanceEntity(student, lesson, request.getAttendanceTime());
+                Attendance savedAttendance = attendanceRepository.save(attendance);
+                successes.add(convertToDTO(savedAttendance));
+            } catch (RuntimeException ex) {
+                failures.add(ResBulkAttendanceDTO.FailureItem.builder()
+                        .studentId(studentId)
+                        .message(ex.getMessage())
+                        .build());
+            }
+        }
+
+        log.info(">>> Bulk attendance completed: lessonUuid={}, successCount={}, failureCount={}", lesson.getId(),
+                successes.size(), failures.size());
+        return ResBulkAttendanceDTO.builder()
+                .lessonUuid(lesson.getId())
+                .schoolYear(lesson.getStudyWeek().getSchoolYear())
+                .weekNumber(lesson.getStudyWeek().getWeekNumber())
+                .requestedStudentIds(requestedStudentIds)
+                .successCount(successes.size())
+                .failureCount(failures.size())
+                .successes(successes)
+                .failures(failures)
+                .build();
     }
 
     @Transactional(readOnly = true)
@@ -476,6 +573,49 @@ public class AttendanceService {
         return resolveStudentsForWeeklySummary(gradeId).stream()
                 .map(student -> buildWeeklySummary(student, studyWeek, schoolYearAttendances))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResLessonAttendanceCandidateDTO> fetchAttendanceCandidatesByLesson(UUID lessonUuid) {
+        log.info(">>> Fetching attendance candidates by lesson: lessonUuid={}", lessonUuid);
+        Lesson lesson = resolveLesson(lessonUuid);
+        Integer schoolYear = lesson.getStudyWeek().getSchoolYear();
+        Integer weekNumber = lesson.getStudyWeek().getWeekNumber();
+
+        List<Student> students = studentRepository.findAll().stream()
+                .filter(student -> student.getGrades() != null
+                        && student.getGrades().stream().anyMatch(grade -> grade.getId().equals(lesson.getGrade().getId())))
+                .sorted(Comparator.comparing((Student student) -> student.getStudentId() == null ? "" : student.getStudentId())
+                        .thenComparing(student -> student.getUser().getFullName()))
+                .toList();
+
+        List<ResLessonAttendanceCandidateDTO> candidates = new ArrayList<>();
+        for (Student student : students) {
+            List<Period> applicablePeriods = resolveApplicablePeriods(student, lesson).stream()
+                    .filter(period -> period.getSchoolYear().equals(schoolYear))
+                    .filter(period -> period.getWeekLeft() != null && period.getWeekLeft() > 0)
+                    .toList();
+            if (applicablePeriods.isEmpty()) {
+                continue;
+            }
+
+            Integer weekLeft = applicablePeriods.stream()
+                    .map(Period::getWeekLeft)
+                    .max(Integer::compareTo)
+                    .orElse(0);
+
+            candidates.add(ResLessonAttendanceCandidateDTO.builder()
+                    .userUuid(student.getId())
+                    .studentId(student.getStudentId())
+                    .fullName(student.getUser().getFullName())
+                    .weekLeft(weekLeft)
+                    .previousAttendance(resolvePreviousAttendanceInfoForStudentAndLesson(student, lesson))
+                    .build());
+        }
+
+        log.info(">>> Attendance candidates fetched successfully: lessonUuid={}, candidateCount={}, schoolYear={}, weekNumber={}",
+                lessonUuid, candidates.size(), schoolYear, weekNumber);
+        return candidates;
     }
 
     @Transactional(readOnly = true)

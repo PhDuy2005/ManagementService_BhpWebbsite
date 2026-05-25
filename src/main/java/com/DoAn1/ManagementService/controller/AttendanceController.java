@@ -20,8 +20,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateAttendanceDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqBulkCreateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateAttendanceDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResBulkAttendanceDTO;
+import com.DoAn1.ManagementService.domain.responseDTO.ResLessonAttendanceCandidateDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklyLessonGroupedDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResAttendanceWeeklySummaryDTO;
 import com.DoAn1.ManagementService.service.AttendanceService;
@@ -59,6 +62,14 @@ public class AttendanceController {
         log.info(">>> AttendanceController.createAttendance called: userUuid={}, lessonUuid={}", request.getUserUuid(),
                 request.getLessonUuid());
         return ResponseEntity.status(HttpStatus.CREATED).body(attendanceService.createAttendance(request));
+    }
+
+    @PostMapping("/bulk")
+    @ApiMessage("Tao attendance cho nhieu hoc sinh cung luc")
+    public ResponseEntity<ResBulkAttendanceDTO> createBulkAttendance(
+            @Valid @RequestBody ReqBulkCreateAttendanceDTO request) {
+        log.info(">>> AttendanceController.createBulkAttendance called: lessonUuid={}", request.getLessonUuid());
+        return ResponseEntity.status(HttpStatus.CREATED).body(attendanceService.createBulkAttendance(request));
     }
 
     @PutMapping("/{id}")
@@ -149,6 +160,14 @@ public class AttendanceController {
                 schoolYear, weekNumber, gradeId);
         return ResponseEntity
                 .ok(attendanceService.fetchWeeklyAbsentOnlySummaryForAllStudents(schoolYear, weekNumber, gradeId));
+    }
+
+    @GetMapping("/lesson/{lessonUuid}/attendance-candidates")
+    @ApiMessage("Lay danh sach hoc sinh con period hop le theo lesson de diem danh nhanh")
+    public ResponseEntity<List<ResLessonAttendanceCandidateDTO>> getAttendanceCandidatesByLesson(
+            @PathVariable("lessonUuid") UUID lessonUuid) {
+        log.info(">>> AttendanceController.getAttendanceCandidatesByLesson called: lessonUuid={}", lessonUuid);
+        return ResponseEntity.ok(attendanceService.fetchAttendanceCandidatesByLesson(lessonUuid));
     }
 
     @GetMapping("/weekly-summary/absent/export")

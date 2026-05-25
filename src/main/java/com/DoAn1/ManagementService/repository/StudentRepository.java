@@ -15,6 +15,8 @@ import com.DoAn1.ManagementService.domain.table.enums.StudentStatus;
 public interface StudentRepository extends JpaRepository<Student, UUID>, JpaSpecificationExecutor<Student> {
     Optional<Student> findByStudentIdAndSchoolYear(String studentId, Integer schoolYear);
 
+    List<Student> findByStudentIdInAndSchoolYear(List<String> studentIds, Integer schoolYear);
+
     boolean existsByStudentIdAndSchoolYear(String studentId, Integer schoolYear);
 
     List<Student> findAllByStudentStatus(StudentStatus studentStatus);
