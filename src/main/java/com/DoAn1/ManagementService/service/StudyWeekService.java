@@ -19,12 +19,15 @@ import org.springframework.transaction.annotation.Transactional;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateStudyWeekDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateStudyWeekDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResStudyWeekDTO;
+import com.DoAn1.ManagementService.domain.table.EmployeeRATemplateItem;
 import com.DoAn1.ManagementService.domain.table.Lesson;
+import com.DoAn1.ManagementService.domain.table.LessonEmployeeAssignment;
 import com.DoAn1.ManagementService.domain.table.StudyWeek;
 import com.DoAn1.ManagementService.domain.table.TimetableTemplate;
 import com.DoAn1.ManagementService.domain.table.TimetableTemplateItem;
 import com.DoAn1.ManagementService.repository.AttendanceRepository;
 import com.DoAn1.ManagementService.repository.LessonRepository;
+import com.DoAn1.ManagementService.repository.LessonEmployeeAssignmentRepository;
 import com.DoAn1.ManagementService.repository.RecordAttendanceRepository;
 import com.DoAn1.ManagementService.repository.StudyWeekRepository;
 import com.DoAn1.ManagementService.repository.TimetableTemplateRepository;
@@ -43,19 +46,25 @@ public class StudyWeekService {
     private final StudyWeekRepository studyWeekRepository;
     private final TimetableTemplateRepository timetableTemplateRepository;
     private final LessonRepository lessonRepository;
+    private final LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository;
     private final AttendanceRepository attendanceRepository;
     private final RecordAttendanceRepository recordAttendanceRepository;
+    private final EmployeeRATemplateService employeeRATemplateService;
 
     public StudyWeekService(StudyWeekRepository studyWeekRepository,
             TimetableTemplateRepository timetableTemplateRepository,
             LessonRepository lessonRepository,
+            LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository,
             AttendanceRepository attendanceRepository,
-            RecordAttendanceRepository recordAttendanceRepository) {
+            RecordAttendanceRepository recordAttendanceRepository,
+            EmployeeRATemplateService employeeRATemplateService) {
         this.studyWeekRepository = studyWeekRepository;
         this.timetableTemplateRepository = timetableTemplateRepository;
         this.lessonRepository = lessonRepository;
+        this.lessonEmployeeAssignmentRepository = lessonEmployeeAssignmentRepository;
         this.attendanceRepository = attendanceRepository;
         this.recordAttendanceRepository = recordAttendanceRepository;
+        this.employeeRATemplateService = employeeRATemplateService;
     }
 
     private record WeekRange(LocalDate startDate, LocalDate endDate) {
@@ -157,6 +166,27 @@ public class StudyWeekService {
         return attendanceRepository.existsByLessonId(lessonId) || recordAttendanceRepository.existsByLessonId(lessonId);
     }
 
+    private void assignEmployeesForLesson(Lesson lesson, TimetableTemplate template, TimetableTemplateItem item) {
+        List<EmployeeRATemplateItem> employeeAssignments = employeeRATemplateService.findItemsForTimetableSlot(
+                template.getId(), item.getLessonType().getId(), item.getDayOfWeek(), item.getStartTime());
+        int createdCount = 0;
+        for (EmployeeRATemplateItem employeeTemplateItem : employeeAssignments) {
+            if (lessonEmployeeAssignmentRepository.existsByLessonIdAndUserId(lesson.getId(),
+                    employeeTemplateItem.getUser().getId())) {
+                continue;
+            }
+            lessonEmployeeAssignmentRepository.save(LessonEmployeeAssignment.builder()
+                    .lesson(lesson)
+                    .user(employeeTemplateItem.getUser())
+                    .build());
+            createdCount++;
+        }
+        if (createdCount > 0) {
+            log.info(">>> Lesson employee assignments generated: lessonId={}, createdCount={}", lesson.getId(),
+                    createdCount);
+        }
+    }
+
     private List<DesiredLesson> buildDesiredLessons(StudyWeek studyWeek) {
         List<TimetableTemplate> effectiveTemplates = timetableTemplateRepository
                 .findBySchoolYearAndActiveTrueAndApplyFromLessThanEqual(studyWeek.getSchoolYear(), studyWeek.getStartDate());
@@ -204,7 +234,7 @@ public class StudyWeekService {
                 continue;
             }
 
-            lessonRepository.save(Lesson.builder()
+            Lesson savedLesson = lessonRepository.save(Lesson.builder()
                     .studyWeek(studyWeek)
                     .lessonType(desiredLesson.item().getLessonType())
                     .grade(desiredLesson.template().getGrade())
@@ -212,6 +242,7 @@ public class StudyWeekService {
                     .lessonStartTime(desiredLesson.item().getStartTime())
                     .realLessonLength(0)
                     .build());
+            assignEmployeesForLesson(savedLesson, desiredLesson.template(), desiredLesson.item());
             generatedCount++;
         }
         log.info(">>> Lessons generated for studyWeekId={}: generatedCount={}", studyWeek.getId(), generatedCount);
@@ -250,7 +281,7 @@ public class StudyWeekService {
             }
 
             DesiredLesson desiredLesson = entry.getValue();
-            lessonRepository.save(Lesson.builder()
+            Lesson savedLesson = lessonRepository.save(Lesson.builder()
                     .studyWeek(studyWeek)
                     .lessonType(desiredLesson.item().getLessonType())
                     .grade(desiredLesson.template().getGrade())
@@ -258,6 +289,7 @@ public class StudyWeekService {
                     .lessonStartTime(desiredLesson.item().getStartTime())
                     .realLessonLength(0)
                     .build());
+            assignEmployeesForLesson(savedLesson, desiredLesson.template(), desiredLesson.item());
             createdCount++;
         }
 
@@ -272,6 +304,7 @@ public class StudyWeekService {
                 continue;
             }
 
+            lessonEmployeeAssignmentRepository.deleteByLessonId(lesson.getId());
             lessonRepository.delete(lesson);
             deletedCount++;
         }
@@ -357,6 +390,7 @@ public class StudyWeekService {
             throw new IllegalArgumentException(
                     "Khong the xoa study week da co lesson co attendance hoac record attendance");
         }
+        lessonEmployeeAssignmentRepository.deleteByLessonStudyWeekId(id);
         lessonRepository.deleteByStudyWeekId(id);
         studyWeekRepository.delete(studyWeek);
         log.info(">>> Study week deleted successfully: studyWeekId={}, weekNumber={}, schoolYear={}",

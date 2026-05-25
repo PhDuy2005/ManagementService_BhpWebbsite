@@ -3,6 +3,7 @@ package com.DoAn1.ManagementService.domain.table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 import com.DoAn1.ManagementService.util.SecurityUtil;
@@ -15,6 +16,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -64,6 +66,10 @@ public class Lesson {
 
     @Column(name = "real_lesson_length", nullable = false)
     private Integer realLessonLength;
+
+    @OneToMany(mappedBy = "lesson", fetch = FetchType.LAZY)
+    @JsonIgnoreProperties("lesson")
+    private List<LessonEmployeeAssignment> employeeAssignments;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
