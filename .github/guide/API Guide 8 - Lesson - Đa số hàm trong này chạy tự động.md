@@ -25,6 +25,15 @@ Lesson có thể xuất hiện theo 2 cách:
 - `Lesson` không bị bind cứng để tự đổi theo `TimetableTemplate`
 - `realLessonLength` là thời lượng thực tế của buổi học
 - nếu lesson chưa diễn ra, `realLessonLength` có thể bằng `0`
+- `Lesson` hiện có trạng thái nghiệp vụ:
+  - `NOT_STARTED`
+  - `IN_PROGRESS`
+  - `COMPLETED`
+- rule tự suy ra trạng thái:
+  - `NOT_STARTED`: chưa có học sinh nào được điểm danh thành công
+  - `IN_PROGRESS`: đã có ít nhất 1 học sinh được điểm danh thành công và `realLessonLength = 0`
+  - `COMPLETED`: đã có ít nhất 1 học sinh được điểm danh thành công và `realLessonLength > 0`
+- ngoài trạng thái tự suy ra, backend còn hỗ trợ `manualLessonStatus` để đổi trạng thái thủ công khi cần
 - unique key hiện tại của `Lesson` là:
   - `studyWeekId`
   - `lessonTypeId`
@@ -64,6 +73,8 @@ Lesson có thể xuất hiện theo 2 cách:
   "lesson_date": "2026-05-17",
   "lesson_start_time": "07:15:00",
   "real_lesson_length": 0,
+  "lesson_status": "IN_PROGRESS",
+  "manual_lesson_status": null,
   "employee_assignments": [
     {
       "lesson_employee_assignment_uuid": "uuid",
@@ -210,6 +221,36 @@ Exception có thể trả về:
   - `RecordAttendance`
   - `Penalty`
 
+### 5.6 PUT `/api/v1/lessons/{id}/status`
+
+Mục đích:
+- Cập nhật trạng thái lesson thủ công
+
+Input format:
+- path variable `id`
+
+```json
+{
+  "lessonStatus": "IN_PROGRESS"
+}
+```
+
+Output format:
+- `ResLessonDTO`
+
+Luồng ngắn:
+- nhận `id` -> tìm lesson -> cập nhật `manualLessonStatus` -> lưu DB -> trả lại lesson với:
+  - `lesson_status`: trạng thái hiệu lực
+  - `manual_lesson_status`: trạng thái đang override
+
+Exception có thể trả về:
+- `lessonStatus khong duoc de trong`
+- `Lesson with id ... does not exist`
+
+Ghi chú:
+- nếu đã set `manualLessonStatus`, backend ưu tiên dùng trạng thái này làm `lesson_status`
+- `has_occurred` hiện được suy ra từ `lesson_status != NOT_STARTED`
+
 ## 6. Luồng liên quan sang module khác
 
 ### 6.1 Liên quan tới `StudyWeek`
@@ -250,6 +291,14 @@ Từ một `Lesson`, frontend thường đi tiếp sang các API của module `A
 - `POST /attendances` dùng khi điểm danh từng học sinh
 - `POST /attendances/bulk` dùng khi nhập hoặc quét chuỗi SID để điểm danh nhiều học sinh cùng lúc
 
+Quan hệ với trạng thái lesson:
+- khi có attendance học sinh thành công đầu tiên:
+  - lesson bắt đầu được xem là đã diễn ra
+- nếu lúc đó `realLessonLength = 0`:
+  - trạng thái tự suy ra là `IN_PROGRESS`
+- nếu `realLessonLength > 0`:
+  - trạng thái tự suy ra là `COMPLETED`
+
 ### 6.4 Liên quan tới `RecordAttendance`
 
 `RecordAttendance` của non-student cũng gắn với `Lesson`.
@@ -268,6 +317,8 @@ Luồng hợp lý:
 4. khi buổi học diễn ra, từ lesson đó tạo:
    - `Attendance` cho học sinh
    - `RecordAttendance` cho non-student
+5. khi cần chỉnh trạng thái lesson bằng tay, gọi:
+   - `PUT /api/v1/lessons/{id}/status`
 
 ## 8. Tóm tắt endpoint
 
@@ -278,3 +329,4 @@ Luồng hợp lý:
 | POST | `/api/v1/lessons` | Tạo lesson |
 | PUT | `/api/v1/lessons/{id}` | Cập nhật lesson |
 | DELETE | `/api/v1/lessons/{id}` | Xóa lesson |
+| PUT | `/api/v1/lessons/{id}/status` | Cập nhật trạng thái lesson thủ công |

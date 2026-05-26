@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.DoAn1.ManagementService.domain.enumeration.LessonStatus;
 import com.DoAn1.ManagementService.util.SecurityUtil;
 import com.DoAn1.ManagementService.util.UuidV7Generator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -21,6 +22,8 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -66,6 +69,10 @@ public class Lesson {
 
     @Column(name = "real_lesson_length", nullable = false)
     private Integer realLessonLength;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "manual_lesson_status")
+    private LessonStatus manualLessonStatus;
 
     @OneToMany(mappedBy = "lesson", fetch = FetchType.LAZY)
     @JsonIgnoreProperties("lesson")

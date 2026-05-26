@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateLessonDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonStatusDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonDTO;
+import com.DoAn1.ManagementService.domain.enumeration.LessonStatus;
 import com.DoAn1.ManagementService.domain.responseDTO.ResGradeDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResLessonDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResLessonEmployeeAssignmentDTO;
@@ -20,6 +22,7 @@ import com.DoAn1.ManagementService.domain.table.Lesson;
 import com.DoAn1.ManagementService.domain.table.LessonEmployeeAssignment;
 import com.DoAn1.ManagementService.domain.table.LessonType;
 import com.DoAn1.ManagementService.domain.table.StudyWeek;
+import com.DoAn1.ManagementService.repository.AttendanceRepository;
 import com.DoAn1.ManagementService.repository.GradeRepository;
 import com.DoAn1.ManagementService.repository.LessonEmployeeAssignmentRepository;
 import com.DoAn1.ManagementService.repository.LessonRepository;
@@ -35,15 +38,18 @@ public class LessonService {
     private final LessonTypeRepository lessonTypeRepository;
     private final GradeRepository gradeRepository;
     private final LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository;
+    private final AttendanceRepository attendanceRepository;
 
     public LessonService(LessonRepository lessonRepository, StudyWeekRepository studyWeekRepository,
             LessonTypeRepository lessonTypeRepository, GradeRepository gradeRepository,
-            LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository) {
+            LessonEmployeeAssignmentRepository lessonEmployeeAssignmentRepository,
+            AttendanceRepository attendanceRepository) {
         this.lessonRepository = lessonRepository;
         this.studyWeekRepository = studyWeekRepository;
         this.lessonTypeRepository = lessonTypeRepository;
         this.gradeRepository = gradeRepository;
         this.lessonEmployeeAssignmentRepository = lessonEmployeeAssignmentRepository;
+        this.attendanceRepository = attendanceRepository;
     }
 
     private ResLessonEmployeeAssignmentDTO convertAssignmentToDTO(LessonEmployeeAssignment assignment) {
@@ -94,6 +100,7 @@ public class LessonService {
     }
 
     private ResLessonDTO convertToDTO(Lesson lesson) {
+        LessonStatus effectiveLessonStatus = resolveEffectiveLessonStatus(lesson);
         return ResLessonDTO.builder()
                 .id(lesson.getId())
                 .studyWeek(ResStudyWeekDTO.builder()
@@ -123,6 +130,9 @@ public class LessonService {
                 .lessonDate(lesson.getLessonDate())
                 .lessonStartTime(lesson.getLessonStartTime())
                 .realLessonLength(lesson.getRealLessonLength())
+                .hasOccurred(effectiveLessonStatus != LessonStatus.NOT_STARTED)
+                .lessonStatus(effectiveLessonStatus)
+                .manualLessonStatus(lesson.getManualLessonStatus())
                 .employeeAssignments(lesson.getEmployeeAssignments() == null ? List.of()
                         : lesson.getEmployeeAssignments().stream()
                                 .map(this::convertAssignmentToDTO)
@@ -132,6 +142,20 @@ public class LessonService {
                 .createdBy(lesson.getCreatedBy())
                 .updatedBy(lesson.getUpdatedBy())
                 .build();
+    }
+
+    private LessonStatus resolveEffectiveLessonStatus(Lesson lesson) {
+        if (lesson.getManualLessonStatus() != null) {
+            return lesson.getManualLessonStatus();
+        }
+        boolean hasSuccessfulAttendance = attendanceRepository.existsByLessonId(lesson.getId());
+        if (!hasSuccessfulAttendance) {
+            return LessonStatus.NOT_STARTED;
+        }
+        if (lesson.getRealLessonLength() != null && lesson.getRealLessonLength() > 0) {
+            return LessonStatus.COMPLETED;
+        }
+        return LessonStatus.IN_PROGRESS;
     }
 
     @Transactional
@@ -200,6 +224,18 @@ public class LessonService {
 
         Lesson savedLesson = lessonRepository.save(lesson);
         log.info(">>> Lesson updated successfully: id={}", savedLesson.getId());
+        return convertToDTO(savedLesson);
+    }
+
+    @Transactional
+    public ResLessonDTO updateLessonStatus(UUID id, ReqUpdateLessonStatusDTO request) {
+        log.info(">>> Updating lesson status manually: id={}, lessonStatus={}", id, request.getLessonStatus());
+        Lesson lesson = lessonRepository.findById(id)
+                .orElseThrow(() -> new IdInvalidException("Lesson with id " + id + " does not exist"));
+        lesson.setManualLessonStatus(request.getLessonStatus());
+        Lesson savedLesson = lessonRepository.save(lesson);
+        log.info(">>> Lesson manual status updated successfully: id={}, lessonStatus={}", savedLesson.getId(),
+                savedLesson.getManualLessonStatus());
         return convertToDTO(savedLesson);
     }
 

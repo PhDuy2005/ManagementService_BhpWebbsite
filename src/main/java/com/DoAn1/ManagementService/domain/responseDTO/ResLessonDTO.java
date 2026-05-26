@@ -6,6 +6,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.DoAn1.ManagementService.domain.enumeration.LessonStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.AllArgsConstructor;
@@ -38,6 +39,15 @@ public class ResLessonDTO {
 
     @JsonProperty("real_lesson_length")
     private Integer realLessonLength;
+
+    @JsonProperty("has_occurred")
+    private Boolean hasOccurred;
+
+    @JsonProperty("lesson_status")
+    private LessonStatus lessonStatus;
+
+    @JsonProperty("manual_lesson_status")
+    private LessonStatus manualLessonStatus;
 
     @JsonProperty("employee_assignments")
     private List<ResLessonEmployeeAssignmentDTO> employeeAssignments;

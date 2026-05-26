@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.DoAn1.ManagementService.domain.requestDTO.ReqCreateLessonDTO;
+import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonStatusDTO;
 import com.DoAn1.ManagementService.domain.requestDTO.ReqUpdateLessonDTO;
 import com.DoAn1.ManagementService.domain.responseDTO.ResLessonDTO;
 import com.DoAn1.ManagementService.service.LessonService;
@@ -63,6 +64,15 @@ public class LessonController {
             @Valid @RequestBody ReqUpdateLessonDTO request) {
         log.info(">>> LessonController.updateLesson called: id={}", id);
         return ResponseEntity.ok(lessonService.updateLesson(id, request));
+    }
+
+    @PutMapping("/{id}/status")
+    @ApiMessage("Cap nhat trang thai lesson thu cong")
+    public ResponseEntity<ResLessonDTO> updateLessonStatus(@PathVariable("id") UUID id,
+            @Valid @RequestBody ReqUpdateLessonStatusDTO request) {
+        log.info(">>> LessonController.updateLessonStatus called: id={}, lessonStatus={}", id,
+                request.getLessonStatus());
+        return ResponseEntity.ok(lessonService.updateLessonStatus(id, request));
     }
 
     @DeleteMapping("/{id}")
