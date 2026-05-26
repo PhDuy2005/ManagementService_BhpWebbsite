@@ -95,6 +95,33 @@ public class RecordAttendanceService {
                 });
     }
 
+    private Integer resolveLessonTimeForCreate(ReqCreateRecordAttendanceDTO request, Lesson lesson) {
+        if (request.getLessonTime() != null) {
+            return request.getLessonTime();
+        }
+        Integer defaultLessonTime = lesson.getRealLessonLength() == null ? 0 : lesson.getRealLessonLength();
+        log.debug(">>> Defaulting record attendance lessonTime from lesson.realLessonLength: lessonUuid={}, lessonTime={}",
+                lesson.getId(), defaultLessonTime);
+        return defaultLessonTime;
+    }
+
+    private Integer resolveLessonTimeForUpdate(ReqUpdateRecordAttendanceDTO request, Lesson requestedLesson,
+            RecordAttendance existingRecordAttendance) {
+        if (request.getLessonTime() != null) {
+            return request.getLessonTime();
+        }
+        boolean lessonChanged = request.getLessonUuid() != null
+                && !requestedLesson.getId().equals(existingRecordAttendance.getLesson().getId());
+        if (lessonChanged) {
+            Integer defaultLessonTime = requestedLesson.getRealLessonLength() == null ? 0
+                    : requestedLesson.getRealLessonLength();
+            log.debug(">>> Defaulting updated record attendance lessonTime from new lesson.realLessonLength: lessonUuid={}, lessonTime={}",
+                    requestedLesson.getId(), defaultLessonTime);
+            return defaultLessonTime;
+        }
+        return existingRecordAttendance.getLessonTime();
+    }
+
     private List<User> resolveNonStudentUsers() {
         List<User> users = userRepository.findAll().stream()
                 .filter(user -> user.getRole() != null)
@@ -397,7 +424,7 @@ public class RecordAttendanceService {
                 .lesson(lesson)
                 .recordAttendanceTime(
                         request.getRecordAttendanceTime() != null ? request.getRecordAttendanceTime() : LocalDateTime.now())
-                .lessonTime(request.getLessonTime())
+                .lessonTime(resolveLessonTimeForCreate(request, lesson))
                 .overtime(request.getOvertime())
                 .build();
 
@@ -434,7 +461,7 @@ public class RecordAttendanceService {
         Lesson lesson = request.getLessonUuid() != null ? resolveLesson(request.getLessonUuid()) : recordAttendance.getLesson();
         LocalDateTime recordAttendanceTime = request.getRecordAttendanceTime() != null ? request.getRecordAttendanceTime()
                 : recordAttendance.getRecordAttendanceTime();
-        Integer lessonTime = request.getLessonTime() != null ? request.getLessonTime() : recordAttendance.getLessonTime();
+        Integer lessonTime = resolveLessonTimeForUpdate(request, lesson, recordAttendance);
         Integer overtime = request.getOvertime() != null ? request.getOvertime() : recordAttendance.getOvertime();
 
         validateNonStudentUser(user);

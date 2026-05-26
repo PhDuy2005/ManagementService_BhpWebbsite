@@ -23,7 +23,6 @@ public class ReqCreateRecordAttendanceDTO {
 
     private LocalDateTime recordAttendanceTime;
 
-    @NotNull(message = "lessonTime khong duoc de trong")
     @Min(value = 0, message = "lessonTime khong duoc nho hon 0")
     private Integer lessonTime;
 

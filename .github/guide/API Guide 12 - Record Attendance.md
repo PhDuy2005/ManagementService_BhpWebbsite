@@ -34,6 +34,8 @@ Nói ngắn:
 - Mỗi cặp `user + lesson` chỉ có tối đa 1 record attendance
 - `lessonTime >= 0`
 - `overtime` được phép âm
+- nếu create `RecordAttendance` mà không truyền `lessonTime`, backend mặc định lấy `Lesson.realLessonLength`
+- nếu update `RecordAttendance` và đồng thời đổi sang `lesson` khác mà không truyền `lessonTime`, backend mặc định lấy `Lesson.realLessonLength` của lesson mới
 - endpoint export Excel hiện đang làm tròn theo block 15 phút:
   - số dương: làm tròn lên
   - số âm: làm tròn về phía `0`
@@ -150,17 +152,18 @@ Input format:
 Ghi chú:
 - `recordAttendanceTime` là optional
 - nếu không truyền, backend tự gán `LocalDateTime.now()`
+- `lessonTime` là optional
+- nếu không truyền, backend mặc định lấy `Lesson.realLessonLength`
 
 Output format:
 - `ResRecordAttendanceDTO`
 
 Luồng ngắn:
-- validate body -> tìm user -> tìm lesson -> kiểm tra user khác `STUDENT` -> kiểm tra chưa có record trùng `user + lesson` -> lưu DB -> trả kết quả
+- validate body -> tìm user -> tìm lesson -> kiểm tra user khác `STUDENT` -> kiểm tra chưa có record trùng `user + lesson` -> nếu thiếu `lessonTime` thì lấy `Lesson.realLessonLength` -> lưu DB -> trả kết quả
 
 Exception có thể trả về:
 - `userUuid khong duoc de trong`
 - `lessonUuid khong duoc de trong`
-- `lessonTime khong duoc de trong`
 - `lessonTime khong duoc nho hon 0`
 - `overtime khong duoc de trong`
 - `User chua co role, khong the ghi record attendance`
@@ -182,7 +185,7 @@ Output format:
 - `ResRecordAttendanceDTO`
 
 Luồng ngắn:
-- tìm record hiện tại -> resolve user/lesson mới nếu có đổi -> validate user không phải student -> validate không trùng `user + lesson` -> cập nhật dữ liệu -> lưu DB -> trả kết quả
+- tìm record hiện tại -> resolve user/lesson mới nếu có đổi -> validate user không phải student -> validate không trùng `user + lesson` -> nếu đổi lesson mà không truyền `lessonTime` thì lấy `Lesson.realLessonLength` của lesson mới -> cập nhật dữ liệu -> lưu DB -> trả kết quả
 
 Exception có thể trả về:
 - `lessonTime khong duoc nho hon 0`
