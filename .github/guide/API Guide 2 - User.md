@@ -2,223 +2,138 @@
 
 ## 1. Mục đích module
 
-Module `User` phục vụ quản lý tài khoản người dùng ở mức chung:
-- Lấy danh sách user
-- Lấy chi tiết user
-- Tạo user
-- Cập nhật user
-- Xóa user
+Module `User` dùng để quản lý tài khoản người dùng ở mức chung:
+- lấy danh sách user
+- lấy chi tiết user
+- tạo user
+- cập nhật user
+- xóa user
+- lấy danh sách user không phải học sinh
 
-Đây là module quản lý tài khoản tổng quát, khác với module `Student` là module hồ sơ học sinh có thêm nghiệp vụ riêng.
+Đây là module tài khoản tổng quát. Nó khác với module `Student`, nơi có thêm nghiệp vụ riêng cho học sinh như `SID`, `Grade`, `Period`, `Attendance`.
 
-## 2. Ghi chú chung cho frontend
+## 2. Base path
 
-- Base path của module: `/api/v1/users`
-- Response thành công được bọc theo `RestResponse`
-- Danh sách user trả theo format phân trang `ResultPaginationDTO`
-- `password` chỉ dùng ở request create/update, không trả về ở response
+`/api/v1/users`
 
-## 3. Format response chung
+## 3. Ghi chú chung cho frontend
 
-### 3.1 Response thành công
+- response thành công được bọc theo `RestResponse`
+- `GET /api/v1/users` trả theo `ResultPaginationDTO`
+- `password` chỉ dùng trong request create/update, không trả về ở response
+- endpoint `GET /api/v1/users/non-students` phù hợp cho dropdown chọn:
+  - `TA`
+  - `TEACHER`
+  - `COLAB_TEACHER`
+  - hoặc user vận hành khác không phải `STUDENT`
 
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Mo ta API",
-  "data": {}
-}
-```
+## 4. Cấu trúc dữ liệu chính
 
-### 3.2 Response phân trang
+### 4.1 `ResUserDTO`
 
 ```json
 {
-  "statusCode": 200,
-  "error": null,
-  "message": "Lay danh sach users",
-  "data": {
-    "meta": {
-      "page": 1,
-      "pageSize": 10,
-      "totalPages": 3,
-      "totalItems": 25
-    },
-    "result": []
-  }
+  "id": "uuid",
+  "user_fullname": "Nguyen Van A",
+  "user_phone_number": "0123456789",
+  "fb_link": "https://facebook.com/a",
+  "user_email": "a@example.com",
+  "role": {
+    "id": 2,
+    "name": "TA",
+    "description": "Tro giang",
+    "active": true
+  },
+  "created_at": "2026-05-16T10:00:00Z",
+  "updated_at": "2026-05-16T10:00:00Z",
+  "created_by": "system",
+  "updated_by": "system"
 }
 ```
 
-### 3.3 Response lỗi thường gặp
+### 4.2 Response phân trang
 
 ```json
 {
-  "statusCode": 400,
-  "error": "User with email 'a@example.com' already exists",
-  "message": "User with email 'a@example.com' already exists",
-  "data": null
+  "meta": {
+    "page": 1,
+    "pageSize": 10,
+    "totalPages": 3,
+    "totalItems": 25
+  },
+  "result": []
 }
 ```
 
-## 4. Danh sách API
+## 5. Danh sách API
 
-### 4.1 GET `/api/v1/users`
+### 5.1 GET `/api/v1/users`
 
-#### Mục đích
-Lấy danh sách user có phân trang.
+Mục đích:
+- lấy danh sách user có phân trang
 
-#### Input format
-
-Query params hỗ trợ bởi `Pageable`:
-- `page`: số trang, thường bắt đầu từ `0` ở request
-- `size`: số phần tử mỗi trang
-- `sort`: field sắp xếp, ví dụ `createdAt,desc`
+Input format:
+- query params hỗ trợ bởi `Pageable`
+  - `page`
+  - `size`
+  - `sort`
 
 Ví dụ:
-
 ```http
 GET /api/v1/users?page=0&size=10&sort=createdAt,desc
 ```
 
-#### Output format
+Output format:
+- `ResultPaginationDTO` với `result` là mảng `ResUserDTO`
 
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Lay danh sach users",
-  "data": {
-    "meta": {
-      "page": 1,
-      "pageSize": 10,
-      "totalPages": 2,
-      "totalItems": 12
-    },
-    "result": [
-      {
-        "id": "019dbfff-d60d-7607-b06c-baea94cdf4c9",
-        "user_fullname": "Nguyen Van A",
-        "user_phone_number": "0123456789",
-        "fb_link": "https://facebook.com/a",
-        "user_email": "a@example.com",
-        "role": {
-          "id": 1,
-          "name": "MANAGER",
-          "description": "Quan ly van hanh",
-          "active": true,
-          "permissions": null,
-          "createdAt": null,
-          "updatedAt": null,
-          "createdBy": null,
-          "updatedBy": null
-        },
-        "created_at": "2026-05-16T10:00:00Z",
-        "updated_at": "2026-05-16T10:00:00Z",
-        "created_by": "system",
-        "updated_by": "system"
-      }
-    ]
-  }
-}
-```
+Luồng ngắn:
+- nhận query phân trang -> truy vấn bảng `USER` bằng `Pageable` -> map sang `ResUserDTO` -> dựng `meta` -> trả kết quả
 
-#### Mô tả luồng
+### 5.2 GET `/api/v1/users/non-students`
 
-Nhận query phân trang -> truy vấn bảng `USER` bằng `Pageable` -> map từng user sang `ResUserDTO` -> dựng `meta` phân trang -> trả kết quả
+Mục đích:
+- lấy toàn bộ user có role khác `STUDENT`
 
-#### Exception có thể trả về
+Input format:
+- không có request body
+- không phân trang
 
-- Thực tế API này hiện không có validate nghiệp vụ riêng ngoài lỗi framework nếu query param sai format
+Output format:
+- mảng `ResUserDTO`
 
----
+Luồng ngắn:
+- truy vấn các user có role khác `STUDENT` -> loại user chưa có role -> map sang `ResUserDTO` -> trả kết quả
 
-### 4.2 GET `/api/v1/users/{id}`
+Ghi chú:
+- endpoint này rất hợp để frontend dùng cho:
+  - `EmployeeRATemplate`
+  - `RecordAttendance`
+  - `Penalty`
 
-#### Mục đích
-Lấy chi tiết một user theo `UUID`.
+### 5.3 GET `/api/v1/users/{id}`
 
-#### Đường dẫn
+Mục đích:
+- lấy chi tiết một user theo `UUID`
 
-```http
-GET /api/v1/users/{id}
-```
+Input format:
+- path variable `id`
 
-Ví dụ:
+Output format:
+- `ResUserDTO`
 
-```http
-GET /api/v1/users/019dbfff-d60d-7607-b06c-baea94cdf4c9
-```
+Luồng ngắn:
+- nhận `userUuid` -> tìm user trong DB -> map DTO -> trả kết quả
 
-#### Input format
+Ghi chú:
+- service hiện tại không ném lỗi nếu không thấy user
+- trong trường hợp không có dữ liệu, response có thể là `data = null`
 
-Path variable:
-- `id`: `UUID` của user
+### 5.4 POST `/api/v1/users`
 
-#### Output format
+Mục đích:
+- tạo mới một user
 
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Lay chi tiet user",
-  "data": {
-    "id": "019dbfff-d60d-7607-b06c-baea94cdf4c9",
-    "user_fullname": "Nguyen Van A",
-    "user_phone_number": "0123456789",
-    "fb_link": "https://facebook.com/a",
-    "user_email": "a@example.com",
-    "role": {
-      "id": 1,
-      "name": "MANAGER",
-      "description": "Quan ly van hanh",
-      "active": true,
-      "permissions": null,
-      "createdAt": null,
-      "updatedAt": null,
-      "createdBy": null,
-      "updatedBy": null
-    },
-    "created_at": "2026-05-16T10:00:00Z",
-    "updated_at": "2026-05-16T10:00:00Z",
-    "created_by": "system",
-    "updated_by": "system"
-  }
-}
-```
-
-#### Mô tả luồng
-
-Nhận `userUuid` -> tìm user trong DB theo id -> map sang `ResUserDTO` -> trả kết quả
-
-#### Exception có thể trả về
-
-- Hiện tại service `handleFetchUserById` không ném lỗi nếu không tìm thấy
-- Trong trường hợp không có dữ liệu, response có thể là:
-
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Lay chi tiet user",
-  "data": null
-}
-```
-
-#### Ghi chú cho frontend
-
-- Frontend cần tự xử lý case `data = null` như một trường hợp "không tìm thấy user"
-
----
-
-### 4.3 POST `/api/v1/users`
-
-#### Mục đích
-Tạo mới một user.
-
-#### Input format
-
-Request body:
+Input format:
 
 ```json
 {
@@ -231,206 +146,97 @@ Request body:
 }
 ```
 
-#### Validate input
+Output format:
+- `ResUserDTO`
 
-- `fullName`: bắt buộc
-- `email`: bắt buộc, đúng format email
-- `password`: bắt buộc
-- `roleId`: bắt buộc
+Luồng ngắn:
+- validate body -> kiểm tra email trùng -> kiểm tra `roleId` tồn tại -> mã hóa password -> lưu user -> trả DTO
 
-#### Output format
+Exception có thể trả về:
+- `User with email '...' already exists`
+- `Role with id ... does not exist`
 
-```json
-{
-  "statusCode": 201,
-  "error": null,
-  "message": "Tao user",
-  "data": {
-    "id": "019dbfff-d60d-7607-b06c-baea94cdf4c9",
-    "user_fullname": "Nguyen Van A",
-    "user_phone_number": "0123456789",
-    "fb_link": "https://facebook.com/a",
-    "user_email": "a@example.com",
-    "role": {
-      "id": 1,
-      "name": "MANAGER",
-      "description": "Quan ly van hanh",
-      "active": true,
-      "permissions": null,
-      "createdAt": null,
-      "updatedAt": null,
-      "createdBy": null,
-      "updatedBy": null
-    },
-    "created_at": "2026-05-16T10:00:00Z",
-    "updated_at": "2026-05-16T10:00:00Z",
-    "created_by": "system",
-    "updated_by": "system"
-  }
-}
-```
+### 5.5 PUT `/api/v1/users/{id}`
 
-#### Mô tả luồng
+Mục đích:
+- cập nhật user
 
-Tạo user -> validate request body -> kiểm tra email đã tồn tại chưa -> kiểm tra `roleId` có tồn tại không -> mã hóa password bằng `PasswordEncoder` -> lưu `USER` xuống DB -> map sang `ResUserDTO` -> trả kết quả
+Input format:
+- path variable `id`
+- body partial update
 
-#### Exception có thể trả về
-
-- `400 Bad Request`
-  - `Khong duoc de trong ho ten`
-  - `Khong duoc de trong email`
-  - `Email khong hop le`
-  - `Khong duoc de trong mat khau`
-  - `Role khong duoc de trong`
-  - `User with email '...' already exists`
-- `400/404` tùy global exception handler hiện tại
-  - `Role with id ... does not exist`
-
-#### Ghi chú liên quan module khác
-
-- `User` phụ thuộc module `Role` ở mức dữ liệu vì mỗi user cần `roleId`
-
----
-
-### 4.4 PUT `/api/v1/users/{id}`
-
-#### Mục đích
-Cập nhật thông tin user.
-
-#### Input format
-
-Path variable:
-- `id`: `UUID` của user
-
-Request body:
+Ví dụ:
 
 ```json
 {
   "fullName": "Nguyen Van B",
   "phoneNumber": "0987654321",
-  "fbLink": "https://facebook.com/b",
   "email": "b@example.com",
   "password": "new-password",
   "roleId": 2
 }
 ```
 
-#### Validate input
+Output format:
+- `ResUserDTO`
 
-- `email`: nếu có truyền thì phải đúng format
-- `id`: được set từ path variable, backend tự gán vào request
+Luồng ngắn:
+- nhận `id` -> tìm user hiện tại -> nếu đổi email thì kiểm tra trùng -> nếu có `roleId` thì kiểm tra role tồn tại -> cập nhật field được gửi lên -> nếu có password thì mã hóa lại -> lưu DB -> trả kết quả
 
-#### Output format
+Exception có thể trả về:
+- `User with id ... does not exist`
+- `User with email '...' already exists`
+- `Role with id ... does not exist`
 
-```json
-{
-  "statusCode": 200,
-  "error": null,
-  "message": "Cap nhat user",
-  "data": {
-    "id": "019dbfff-d60d-7607-b06c-baea94cdf4c9",
-    "user_fullname": "Nguyen Van B",
-    "user_phone_number": "0987654321",
-    "fb_link": "https://facebook.com/b",
-    "user_email": "b@example.com",
-    "role": {
-      "id": 2,
-      "name": "TA",
-      "description": "Tro giang",
-      "active": true,
-      "permissions": null,
-      "createdAt": null,
-      "updatedAt": null,
-      "createdBy": null,
-      "updatedBy": null
-    },
-    "created_at": "2026-05-16T10:00:00Z",
-    "updated_at": "2026-05-16T11:00:00Z",
-    "created_by": "system",
-    "updated_by": "manager@example.com"
-  }
-}
-```
+### 5.6 DELETE `/api/v1/users/{id}`
 
-#### Mô tả luồng
+Mục đích:
+- xóa user theo `UUID`
 
-Cập nhật user -> nhận `id` từ path variable -> tìm user hiện tại trong DB -> nếu đổi email thì kiểm tra email mới có bị trùng không -> nếu có `roleId` thì kiểm tra role tồn tại -> với các field có truyền lên thì cập nhật -> nếu có password thì mã hóa lại -> lưu user xuống DB -> trả kết quả
+Input format:
+- path variable `id`
 
-#### Exception có thể trả về
-
-- `400 Bad Request`
-  - `Email khong hop le`
-  - `User with email '...' already exists`
-- `400/404` tùy global exception handler hiện tại
-  - `User with id ... does not exist`
-  - `Role with id ... does not exist`
-
-#### Ghi chú cho frontend
-
-- Đây là update kiểu partial update bằng `PUT`: field nào không truyền thì backend giữ nguyên
-
----
-
-### 4.5 DELETE `/api/v1/users/{id}`
-
-#### Mục đích
-Xóa user theo `UUID`.
-
-#### Input format
-
-Path variable:
-- `id`: `UUID` của user
-
-#### Output format
-
-HTTP status:
+Output format:
 - `204 No Content`
 
-Body:
-- không có body
+Luồng ngắn:
+- nhận `userUuid` -> kiểm tra user tồn tại -> xóa khỏi DB -> trả `204`
 
-#### Mô tả luồng
+Exception có thể trả về:
+- `User with id ... does not exist`
 
-Nhận `userUuid` -> kiểm tra user có tồn tại không -> xóa user khỏi DB -> trả `204 No Content`
+## 6. Gợi ý frontend
 
-#### Exception có thể trả về
-
-- `400/404` tùy global exception handler hiện tại
-  - `User with id ... does not exist`
-
-## 5. Luồng frontend đề xuất
-
-### 5.1 Màn hình danh sách user
-
-1. Gọi `GET /api/v1/users`
-2. Đọc:
+### 6.1 Màn hình danh sách user
+1. gọi `GET /api/v1/users`
+2. đọc:
    - `data.meta`
    - `data.result`
-3. Dùng `page`, `size`, `sort` để phân trang
+3. dùng `page`, `size`, `sort` để phân trang
 
-### 5.2 Màn hình tạo user
+### 6.2 Màn hình chọn nhân sự không phải student
+1. gọi `GET /api/v1/users/non-students`
+2. hiển thị dropdown hoặc autocomplete theo:
+   - `user_fullname`
+   - `user_email`
+   - `role.name`
 
-1. Gọi API lấy danh sách role nếu frontend có màn chọn role
-2. Gửi `POST /api/v1/users`
-3. Nếu thành công, quay về danh sách hoặc mở màn chi tiết
+### 6.3 Tạo user
+1. load danh sách role nếu cần
+2. gửi `POST /api/v1/users`
+3. nếu thành công, quay về danh sách hoặc mở màn chi tiết
 
-### 5.3 Màn hình cập nhật user
+### 6.4 Cập nhật user
+1. gọi `GET /api/v1/users/{id}`
+2. gửi `PUT /api/v1/users/{id}`
+3. hiển thị message lỗi nếu email trùng hoặc role không hợp lệ
 
-1. Gọi `GET /api/v1/users/{id}` để lấy dữ liệu ban đầu
-2. Gửi `PUT /api/v1/users/{id}`
-3. Nếu có lỗi trùng email hoặc sai role, hiển thị message lỗi từ backend
-
-## 6. Ghi chú nghiệp vụ
-
-- `User` là tài khoản chung cho toàn hệ thống
-- `Student` cũng có `User`, nhưng được tạo qua module `Student`, không phải lúc nào cũng tạo bằng module `User`
-- Với user là học sinh, một số rule riêng như password mặc định, role `STUDENT`, hồ sơ học sinh, `SID`, `GRADE` sẽ nằm ở module `Student`, không nằm ở module `User`
-
-## 7. Danh sách endpoint tóm tắt
+## 7. Tóm tắt endpoint
 
 | Method | Path | Mục đích |
-|------|------|------|
-| GET | `/api/v1/users` | Lấy danh sách user |
+|---|---|---|
+| GET | `/api/v1/users` | Lấy danh sách user có phân trang |
+| GET | `/api/v1/users/non-students` | Lấy toàn bộ user không phải student |
 | GET | `/api/v1/users/{id}` | Lấy chi tiết user |
 | POST | `/api/v1/users` | Tạo user |
 | PUT | `/api/v1/users/{id}` | Cập nhật user |

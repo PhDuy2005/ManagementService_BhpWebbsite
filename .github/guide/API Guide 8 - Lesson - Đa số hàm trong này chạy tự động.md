@@ -240,6 +240,16 @@ Nghĩa là:
 `Attendance` của học sinh được ghi theo cặp:
 - `Student + Lesson`
 
+Từ một `Lesson`, frontend thường đi tiếp sang các API của module `Attendance`:
+- `GET /api/v1/attendances/lesson/{lessonUuid}/attendance-candidates`
+- `POST /api/v1/attendances`
+- `POST /api/v1/attendances/bulk`
+
+Ý nghĩa:
+- `attendance-candidates` dùng để lấy nhanh danh sách học sinh còn period hợp lệ cho đúng lesson đó
+- `POST /attendances` dùng khi điểm danh từng học sinh
+- `POST /attendances/bulk` dùng khi nhập hoặc quét chuỗi SID để điểm danh nhiều học sinh cùng lúc
+
 ### 6.4 Liên quan tới `RecordAttendance`
 
 `RecordAttendance` của non-student cũng gắn với `Lesson`.
@@ -253,7 +263,9 @@ Khác biệt:
 Luồng hợp lý:
 1. lấy lesson list hoặc lesson detail
 2. hiển thị `employeeAssignments`
-3. khi buổi học diễn ra, từ lesson đó tạo:
+3. nếu cần điểm danh nhanh học sinh, gọi:
+   - `GET /api/v1/attendances/lesson/{lessonUuid}/attendance-candidates`
+4. khi buổi học diễn ra, từ lesson đó tạo:
    - `Attendance` cho học sinh
    - `RecordAttendance` cho non-student
 

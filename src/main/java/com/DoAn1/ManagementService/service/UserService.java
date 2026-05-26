@@ -28,6 +28,7 @@ import com.DoAn1.ManagementService.util.error.IdInvalidException;
 @Service
 @Validated
 public class UserService {
+    private static final String STUDENT_ROLE_NAME = "STUDENT";
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
     private final UserRepository userRepository;
@@ -203,6 +204,16 @@ public class UserService {
                 meta.getPage(), meta.getPageSize(), meta.getTotalItems());
 
         return rs;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ResUserDTO> fetchAllNonStudentUsers() {
+        log.debug(">>> Fetching all non-student users");
+        List<ResUserDTO> users = userRepository.findByRoleIsNotNullAndRoleNameNotIgnoreCase(STUDENT_ROLE_NAME).stream()
+                .map(this::convertToDTO)
+                .toList();
+        log.debug(">>> Fetched non-student users successfully: count={}", users.size());
+        return users;
     }
 
     @Transactional

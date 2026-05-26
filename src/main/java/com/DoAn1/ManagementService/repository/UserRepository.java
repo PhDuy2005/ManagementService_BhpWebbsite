@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,4 +17,6 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
     boolean existsByEmail(String email);
 
     Optional<User> findByEmailAndRefreshToken(String email, String refreshToken);
+
+    List<User> findByRoleIsNotNullAndRoleNameNotIgnoreCase(String roleName);
 }

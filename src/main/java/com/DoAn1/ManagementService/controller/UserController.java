@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.controller;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -41,6 +42,13 @@ public class UserController {
         log.info(">>> UserController.getAllUsers called: page={}, size={}",
                 pageable.getPageNumber() + 1, pageable.getPageSize());
         return ResponseEntity.ok(userService.handleGetAllUsers(null, pageable));
+    }
+
+    @GetMapping("/non-students")
+    @ApiMessage("Lay danh sach user khong phai student")
+    public ResponseEntity<List<ResUserDTO>> getAllNonStudentUsers() {
+        log.info(">>> UserController.getAllNonStudentUsers called");
+        return ResponseEntity.ok(userService.fetchAllNonStudentUsers());
     }
 
     @GetMapping("/{id}")

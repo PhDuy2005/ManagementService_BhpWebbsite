@@ -20,11 +20,11 @@ Module này ghi nhận:
 
 ## 2. Phân biệt với assignment
 
-Phân biệt rõ 2 lớp dữ liệu:
+Phân biệt rõ:
 - `LessonEmployeeAssignment` = được phân công trước cho lesson
 - `RecordAttendance` = đã tham gia thực tế và được chấm công
 
-Nói cách khác:
+Nói ngắn:
 - assignment là kế hoạch
 - record attendance là dữ liệu phát sinh sau khi lesson diễn ra
 
@@ -34,7 +34,14 @@ Nói cách khác:
 - Mỗi cặp `user + lesson` chỉ có tối đa 1 record attendance
 - `lessonTime >= 0`
 - `overtime` được phép âm
-  - dùng để biểu diễn đi trễ / về sớm
+- endpoint export Excel hiện đang làm tròn theo block 15 phút:
+  - số dương: làm tròn lên
+  - số âm: làm tròn về phía `0`
+  - ví dụ:
+    - `10 -> 15`
+    - `16 -> 30`
+    - `-10 -> 0`
+    - `-20 -> -15`
 
 ## 4. Base path
 
@@ -65,11 +72,7 @@ Nói cách khác:
     "lesson_start_time": "07:15:00"
   },
   "ra_lesson_time": 180,
-  "ra_overtime": -15,
-  "created_at": "2026-05-16T17:40:00Z",
-  "updated_at": "2026-05-16T17:40:00Z",
-  "created_by": "system",
-  "updated_by": "system"
+  "ra_overtime": -15
 }
 ```
 
@@ -105,24 +108,18 @@ Nói cách khác:
 ### 6.1 GET `/api/v1/record-attendances`
 
 Mục đích:
-- Lấy toàn bộ `RecordAttendance`
-
-Input format:
-- không có request body
+- lấy toàn bộ `RecordAttendance`
 
 Output format:
 - mảng `ResRecordAttendanceDTO`
 
 Luồng ngắn:
-- nhận request -> truy vấn toàn bộ `RECORD_ATTENDANCE` -> map DTO -> trả kết quả
-
-Exception có thể trả về:
-- hiện tại không có validate nghiệp vụ riêng
+- truy vấn toàn bộ `RECORD_ATTENDANCE` -> map DTO -> trả kết quả
 
 ### 6.2 GET `/api/v1/record-attendances/{id}`
 
 Mục đích:
-- Lấy chi tiết một `RecordAttendance`
+- lấy chi tiết một `RecordAttendance`
 
 Input format:
 - path variable `id`
@@ -130,16 +127,13 @@ Input format:
 Output format:
 - `ResRecordAttendanceDTO`
 
-Luồng ngắn:
-- nhận `id` -> tìm record -> map DTO -> trả kết quả
-
 Exception có thể trả về:
 - `Record attendance with id ... does not exist`
 
 ### 6.3 POST `/api/v1/record-attendances`
 
 Mục đích:
-- Tạo mới một `RecordAttendance`
+- tạo mới một `RecordAttendance`
 
 Input format:
 
@@ -161,7 +155,7 @@ Output format:
 - `ResRecordAttendanceDTO`
 
 Luồng ngắn:
-- validate body -> tìm user -> tìm lesson -> kiểm tra user có role khác `STUDENT` -> kiểm tra chưa có record trùng `user + lesson` -> gán thời gian nếu thiếu -> lưu DB -> trả kết quả
+- validate body -> tìm user -> tìm lesson -> kiểm tra user khác `STUDENT` -> kiểm tra chưa có record trùng `user + lesson` -> lưu DB -> trả kết quả
 
 Exception có thể trả về:
 - `userUuid khong duoc de trong`
@@ -175,14 +169,10 @@ Exception có thể trả về:
 - `User with user_uuid ... does not exist`
 - `Lesson with id ... does not exist`
 
-Ghi chú frontend:
-- nếu lesson đã có `employeeAssignments`, frontend có thể dùng assignment đó làm gợi ý chọn user
-- nhưng backend không bắt buộc user phải nằm trong assignment mới được tạo record attendance
-
 ### 6.4 PUT `/api/v1/record-attendances/{id}`
 
 Mục đích:
-- Cập nhật một `RecordAttendance`
+- cập nhật một `RecordAttendance`
 
 Input format:
 - path variable `id`
@@ -192,7 +182,7 @@ Output format:
 - `ResRecordAttendanceDTO`
 
 Luồng ngắn:
-- tìm record hiện tại -> resolve user/lesson mới nếu request có đổi -> validate user không phải student -> validate không trùng `user + lesson` -> cập nhật dữ liệu -> lưu DB -> trả kết quả
+- tìm record hiện tại -> resolve user/lesson mới nếu có đổi -> validate user không phải student -> validate không trùng `user + lesson` -> cập nhật dữ liệu -> lưu DB -> trả kết quả
 
 Exception có thể trả về:
 - `lessonTime khong duoc nho hon 0`
@@ -206,7 +196,7 @@ Exception có thể trả về:
 ### 6.5 DELETE `/api/v1/record-attendances/{id}`
 
 Mục đích:
-- Xóa một `RecordAttendance`
+- xóa một `RecordAttendance`
 
 Input format:
 - path variable `id`
@@ -214,16 +204,13 @@ Input format:
 Output format:
 - `204 No Content`
 
-Luồng ngắn:
-- nhận `id` -> tìm record -> xóa -> trả `204`
-
 Exception có thể trả về:
 - `Record attendance with id ... does not exist`
 
 ### 6.6 GET `/api/v1/record-attendances/user/{userUuid}/weekly-summary`
 
 Mục đích:
-- Thống kê theo tuần cho một user không phải student
+- thống kê theo tuần cho một user không phải student
 
 Input format:
 - path variable `userUuid`
@@ -249,7 +236,7 @@ Exception có thể trả về:
 ### 6.7 GET `/api/v1/record-attendances/weekly-summary`
 
 Mục đích:
-- Thống kê theo tuần cho toàn bộ user không phải student
+- thống kê theo tuần cho toàn bộ user không phải student
 
 Input format:
 - query params:
@@ -260,23 +247,15 @@ Output format:
 - mảng `ResRecordAttendanceWeeklySummaryDTO`
 
 Luồng ngắn:
-- lấy toàn bộ record attendance trong `schoolYear` -> lấy danh sách user có role khác `STUDENT` -> build summary cho từng user theo `weekNumber` -> nhóm theo `LessonType` -> trả kết quả
-
-Exception có thể trả về:
-- hiện tại không có validate nghiệp vụ riêng ngoài lỗi framework nếu query param sai format
+- lấy toàn bộ record attendance trong `schoolYear` -> lấy danh sách user khác `STUDENT` -> build summary cho từng user theo `weekNumber` -> nhóm theo `LessonType` -> trả kết quả
 
 Ghi chú:
 - API này trả cả user không có record trong tuần
-- khi đó:
-  - `totalRecords = 0`
-  - `totalLessonTime = 0`
-  - `totalOvertime = 0`
-- `lessonTypeSummaries = []`
 
 ### 6.8 GET `/api/v1/record-attendances/weekly-summary/export`
 
 Mục đích:
-- Xuất báo cáo chấm công theo tuần cho toàn bộ user không phải student dưới dạng file `.xlsx`
+- xuất báo cáo chấm công theo tuần cho toàn bộ user không phải student ra file Excel
 
 Input format:
 - query params:
@@ -284,63 +263,59 @@ Input format:
   - `weekNumber`
 
 Output format:
-- file Excel `.xlsx`
-- content type:
-  - `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+- file `.xlsx`
 
-Tên file trả về:
+Tên file:
 - `record-attendance-weekly-summary-{schoolYear}-week-{weekNumber}.xlsx`
 
 Luồng ngắn:
-- nhận `schoolYear`, `weekNumber`
-- tìm `StudyWeek` tương ứng để lấy:
-  - `startDate`
-  - `endDate`
-- gọi lại logic weekly summary hiện có của module `RecordAttendance`
+- tìm `StudyWeek` để lấy `startDate`, `endDate`
+- gọi lại logic weekly summary hiện có
 - tạo workbook Excel
-- ghi phần thông tin đầu file:
+- đầu file ghi:
   - `A1`: `BÁO CÁO CHẤM CÔNG THEO TUẦN`
-  - `A2/B2`: `Năm học` / giá trị `schoolYear`
-  - `A3/B3`: `Tuần` / giá trị `weekNumber`
-  - `A4/B4`: `Ngày bắt đầu` / `startDate`
-  - `A5/B5`: `Ngày kết thúc` / `endDate`
-  - `A6/B6`: `Ngày xuất báo cáo` / ngày hiện tại
+  - `A2/B2`: `Năm học`
+  - `A3/B3`: `Tuần`
+  - `A4/B4`: `Ngày bắt đầu`
+  - `A5/B5`: `Ngày kết thúc`
+  - `A6/B6`: `Ngày xuất báo cáo`
 - từ dòng 8:
-  - cột A là `Họ và tên`
-  - từ cột B trở đi là tên từng `lessonType`
-  - giao giữa `{user_fullname, lessonType}` có format:
+  - cột A: `Họ và tên`
+  - từ cột B trở đi: tên từng `lessonType`
+  - ô giao có format:
     - `tổng giờ làm|tổng giờ OT`
   - sau các cột `lessonType` là:
     - `Tổng giờ làm`
     - `Tổng số ca có chấm công`
     - `Tổng giờ OT`
-- trả file cho client
+
+Rule làm tròn trong file Excel:
+- mỗi record được làm tròn riêng theo block 15 phút trước khi cộng
+- `lessonTime`:
+  - số dương làm tròn lên
+- `overtime`:
+  - số dương làm tròn lên
+  - số âm làm tròn về phía `0`
 
 Exception có thể trả về:
 - `Study week with weekNumber ... and schoolYear ... does not exist`
 - `Khong the xuat file Excel bao cao cham cong theo tuan`
 
-## 7. Cách hiểu `lessonTime` và `overtime`
-
-- `lessonTime`: số phút công nhận cho record đó
-- `overtime`: phần chênh lệch thêm hoặc bớt
-
-Ví dụ:
-- `overtime = 30`: tăng ca 30 phút
-- `overtime = -15`: đi trễ hoặc về sớm 15 phút
-
-## 8. Gợi ý frontend
+## 7. Gợi ý frontend
 
 Luồng hợp lý:
 1. frontend lấy `employeeAssignments` từ `Lesson`
 2. dùng danh sách đó như gợi ý phân công
 3. khi buổi học diễn ra thật, tạo `RecordAttendance`
+4. khi cần báo cáo tuần, gọi:
+   - `/weekly-summary`
+   - hoặc `/weekly-summary/export`
 
 Lưu ý:
 - assignment chỉ là kế hoạch
 - `RecordAttendance` mới là dữ liệu chấm công thực tế
 
-## 9. Tóm tắt endpoint
+## 8. Tóm tắt endpoint
 
 | Method | Path | Mục đích |
 |---|---|---|
