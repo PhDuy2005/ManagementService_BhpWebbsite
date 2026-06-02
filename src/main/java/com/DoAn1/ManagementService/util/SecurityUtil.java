@@ -65,15 +65,15 @@ public class SecurityUtil {
 
     @Transactional(readOnly = true)
     public String createAccessToken(String email, ResLoginDTO dto) {
+        ResLoginDTO.Role role = dto.getRole();
         ResLoginDTO.UserInsideToken userInsideToken = new ResLoginDTO.UserInsideToken();
         userInsideToken.setId(dto.getUser().getId());
         userInsideToken.setEmail(dto.getUser().getEmail());
         userInsideToken.setFullName(dto.getUser().getFullName());
+        userInsideToken.setStudentId(resolveStudentIdClaim(dto.getUser().getId(), role));
 
         Instant now = Instant.now();
         Instant expirationTime = now.plusSeconds(accessTokenExpiration);
-
-        ResLoginDTO.Role role = dto.getRole();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuedAt(now)
@@ -248,5 +248,15 @@ public class SecurityUtil {
                     return gradeClaim;
                 })
                 .toList();
+    }
+
+    private String resolveStudentIdClaim(UUID userId, ResLoginDTO.Role role) {
+        if (role == null || role.getRoleName() == null || !"STUDENT".equalsIgnoreCase(role.getRoleName())) {
+            return null;
+        }
+
+        return studentRepository.findById(userId)
+                .map(Student::getStudentId)
+                .orElse(null);
     }
 }

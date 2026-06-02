@@ -46,6 +46,7 @@ public class ResLoginDTO {
         private UUID id;
         private String email;
         private String fullName;
+        private String studentId;
     }
 
     @Data
