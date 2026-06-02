@@ -120,6 +120,11 @@ Mỗi file guide module sẽ có các phần sau:
 - Controller liên quan:
   - `EmployeeRATemplateController`
 
+### 21. gRPC Student Resolver
+- File: `API Guide 21 - gRPC Student Resolver.md`
+- gRPC controller liên quan:
+  - `StudentResolverGrpcController`
+
 ## Ghi chú domain hiện có
 
 - `Ghi chú domain - PeriodSetting-LessonType.md`
