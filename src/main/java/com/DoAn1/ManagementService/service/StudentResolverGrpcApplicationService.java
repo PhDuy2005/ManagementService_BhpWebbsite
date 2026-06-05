@@ -29,10 +29,11 @@ public class StudentResolverGrpcApplicationService {
             return new ResolveStudentsResult(List.of(), List.of());
         }
 
-        List<Student> students = studentRepository.findByStudentIdInAndSchoolYear(normalizedStudentIds, schoolYear);
+        List<Student> students = studentRepository.findByStudentIdInAndSchoolYear(
+                buildStudentIdsForQuery(studentIds, normalizedStudentIds), schoolYear);
         Map<String, Student> studentsByStudentId = new LinkedHashMap<>();
         for (Student student : students) {
-            studentsByStudentId.putIfAbsent(student.getStudentId(), student);
+            studentsByStudentId.putIfAbsent(normalizeStudentId(student.getStudentId()), student);
         }
 
         List<ResolvedStudentResult> resolvedStudents = new ArrayList<>();
@@ -45,7 +46,7 @@ public class StudentResolverGrpcApplicationService {
             }
             resolvedStudents.add(new ResolvedStudentResult(
                     student.getId(),
-                    student.getStudentId(),
+                    studentId,
                     student.getUser().getFullName()));
         }
 
@@ -63,12 +64,35 @@ public class StudentResolverGrpcApplicationService {
                 continue;
             }
 
-            String normalized = studentId.trim();
+            String normalized = normalizeStudentId(studentId);
             if (!normalized.isEmpty()) {
                 uniqueIds.add(normalized);
             }
         }
         return new ArrayList<>(uniqueIds);
+    }
+
+    private List<String> buildStudentIdsForQuery(List<String> studentIds, List<String> normalizedStudentIds) {
+        Set<String> queryIds = new LinkedHashSet<>(normalizedStudentIds);
+        for (String studentId : studentIds) {
+            if (studentId == null) {
+                continue;
+            }
+
+            String trimmed = studentId.trim();
+            if (!trimmed.isEmpty()) {
+                queryIds.add(trimmed);
+            }
+        }
+        return new ArrayList<>(queryIds);
+    }
+
+    private String normalizeStudentId(String studentId) {
+        if (studentId == null) {
+            return "";
+        }
+        String normalized = studentId.trim();
+        return normalized.replaceFirst("^0+(?!$)", "");
     }
 
     public record ResolveStudentsResult(List<ResolvedStudentResult> students, List<String> unresolvedStudentIds) {

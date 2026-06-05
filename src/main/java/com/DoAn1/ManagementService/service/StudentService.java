@@ -124,6 +124,13 @@ public class StudentService {
         }
     }
 
+    private String normalizeStudentIdForLookup(String studentId) {
+        if (studentId == null) {
+            return null;
+        }
+        return studentId.trim().replaceFirst("^0+(?!$)", "");
+    }
+
     private String buildSidCounterKey(Grade grade, Integer schoolYear) {
         return grade.getName() + "-" + schoolYear + "-SID";
     }
@@ -317,8 +324,10 @@ public class StudentService {
 
     @Transactional(readOnly = true)
     public ResStudentDTO fetchStudentByStudentIdAndSchoolYear(String studentId, Integer schoolYear) {
-        log.debug(">>> Fetching student by studentId={}, schoolYear={}", studentId, schoolYear);
-        Student student = studentRepository.findByStudentIdAndSchoolYear(studentId, schoolYear)
+        String normalizedStudentId = normalizeStudentIdForLookup(studentId);
+        log.debug(">>> Fetching student by studentId={}, normalizedStudentId={}, schoolYear={}", studentId,
+                normalizedStudentId, schoolYear);
+        Student student = studentRepository.findByStudentIdAndSchoolYear(normalizedStudentId, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Student with studentId " + studentId + " and schoolYear " + schoolYear + " does not exist"));
         return convertToDTO(student);
@@ -367,8 +376,10 @@ public class StudentService {
     @Transactional
     public ResStudentDTO updateStudentByStudentIdAndSchoolYear(String studentId, Integer schoolYear,
             ReqManagerUpdateStudentDTO request) {
-        log.info(">>> Updating student by studentId={}, schoolYear={}", studentId, schoolYear);
-        Student student = studentRepository.findByStudentIdAndSchoolYear(studentId, schoolYear)
+        String normalizedStudentId = normalizeStudentIdForLookup(studentId);
+        log.info(">>> Updating student by studentId={}, normalizedStudentId={}, schoolYear={}", studentId,
+                normalizedStudentId, schoolYear);
+        Student student = studentRepository.findByStudentIdAndSchoolYear(normalizedStudentId, schoolYear)
                 .orElseThrow(() -> new IdInvalidException(
                         "Student with studentId " + studentId + " and schoolYear " + schoolYear + " does not exist"));
         return updateStudent(student, request);
