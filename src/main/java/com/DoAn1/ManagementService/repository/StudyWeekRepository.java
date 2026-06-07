@@ -1,5 +1,6 @@
 package com.DoAn1.ManagementService.repository;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +17,9 @@ public interface StudyWeekRepository extends JpaRepository<StudyWeek, UUID>, Jpa
     boolean existsByWeekNumberAndSchoolYear(Integer weekNumber, Integer schoolYear);
 
     Optional<StudyWeek> findByWeekNumberAndSchoolYear(Integer weekNumber, Integer schoolYear);
+
+    Optional<StudyWeek> findFirstByStartDateLessThanEqualAndEndDateGreaterThanEqualOrderByStartDateDescWeekNumberDesc(
+            LocalDate startDate, LocalDate endDate);
 
     @Query("select max(sw.weekNumber) from StudyWeek sw where sw.schoolYear = :schoolYear")
     Integer findMaxWeekNumberBySchoolYear(@Param("schoolYear") Integer schoolYear);

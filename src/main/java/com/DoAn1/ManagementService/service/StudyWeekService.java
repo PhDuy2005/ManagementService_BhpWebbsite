@@ -335,6 +335,44 @@ public class StudyWeekService {
         return convertToDTO(savedStudyWeek);
     }
 
+    @Transactional
+    public List<ResStudyWeekDTO> ensureNextTwoStudyWeeks(LocalDate currentDate) {
+        log.info(">>> Ensuring next two study weeks for currentDate={}", currentDate);
+        StudyWeek currentStudyWeek = studyWeekRepository
+                .findFirstByStartDateLessThanEqualAndEndDateGreaterThanEqualOrderByStartDateDescWeekNumberDesc(
+                        currentDate, currentDate)
+                .orElse(null);
+        if (currentStudyWeek == null) {
+            log.warn(">>> Cannot ensure next study weeks because no current study week contains date={}", currentDate);
+            return List.of();
+        }
+
+        List<ResStudyWeekDTO> createdStudyWeeks = new ArrayList<>();
+        for (int offset = 1; offset <= 2; offset++) {
+            Integer targetWeekNumber = currentStudyWeek.getWeekNumber() + offset;
+            Integer schoolYear = currentStudyWeek.getSchoolYear();
+            if (studyWeekRepository.existsByWeekNumberAndSchoolYear(targetWeekNumber, schoolYear)) {
+                log.debug(">>> Study week already exists, skipping auto-create: schoolYear={}, weekNumber={}",
+                        schoolYear, targetWeekNumber);
+                continue;
+            }
+
+            LocalDate startDate = currentStudyWeek.getEndDate().plusDays(1).plusWeeks(offset - 1L);
+            LocalDate endDate = startDate.plusDays(6);
+            ResStudyWeekDTO createdStudyWeek = createStudyWeek(ReqCreateStudyWeekDTO.builder()
+                    .weekNumber(targetWeekNumber)
+                    .schoolYear(schoolYear)
+                    .startDate(startDate)
+                    .endDate(endDate)
+                    .build());
+            createdStudyWeeks.add(createdStudyWeek);
+        }
+
+        log.info(">>> Finished ensuring next two study weeks: currentWeekNumber={}, schoolYear={}, createdCount={}",
+                currentStudyWeek.getWeekNumber(), currentStudyWeek.getSchoolYear(), createdStudyWeeks.size());
+        return createdStudyWeeks;
+    }
+
     @Transactional(readOnly = true)
     public List<ResStudyWeekDTO> fetchAllStudyWeeks() {
         log.debug(">>> Fetching all study weeks");
