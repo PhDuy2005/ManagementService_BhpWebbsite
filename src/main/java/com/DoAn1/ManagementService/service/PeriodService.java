@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -24,6 +25,7 @@ import com.DoAn1.ManagementService.domain.table.StudyWeek;
 import com.DoAn1.ManagementService.domain.table.TimetableTemplate;
 import com.DoAn1.ManagementService.domain.table.enums.TuitionStatus;
 import com.DoAn1.ManagementService.repository.GradeRepository;
+import com.DoAn1.ManagementService.repository.LessonRepository;
 import com.DoAn1.ManagementService.repository.PeriodRepository;
 import com.DoAn1.ManagementService.repository.StudentRepository;
 import com.DoAn1.ManagementService.repository.StudyWeekRepository;
@@ -36,18 +38,20 @@ public class PeriodService {
     private final StudentRepository studentRepository;
     private final GradeRepository gradeRepository;
     private final StudyWeekRepository studyWeekRepository;
+    private final LessonRepository lessonRepository;
     private final PeriodSettingService periodSettingService;
     private final TimetableTemplateService timetableTemplateService;
     private final StudentService studentService;
 
     public PeriodService(PeriodRepository periodRepository, StudentRepository studentRepository,
             GradeRepository gradeRepository, StudyWeekRepository studyWeekRepository,
-            PeriodSettingService periodSettingService, TimetableTemplateService timetableTemplateService,
-            StudentService studentService) {
+            LessonRepository lessonRepository, PeriodSettingService periodSettingService,
+            TimetableTemplateService timetableTemplateService, StudentService studentService) {
         this.periodRepository = periodRepository;
         this.studentRepository = studentRepository;
         this.gradeRepository = gradeRepository;
         this.studyWeekRepository = studyWeekRepository;
+        this.lessonRepository = lessonRepository;
         this.periodSettingService = periodSettingService;
         this.timetableTemplateService = timetableTemplateService;
         this.studentService = studentService;
@@ -302,6 +306,41 @@ public class PeriodService {
         return periodRepository.findAll().stream()
                 .map(this::convertToDTO)
                 .toList();
+    }
+
+    @Transactional
+    public int decreaseWeekLeftForActivePeriodsWithHeldLessons(LocalDate currentDate) {
+        log.info(">>> Decreasing weekLeft for active periods with held lessons: currentDate={}", currentDate);
+        StudyWeek currentStudyWeek = studyWeekRepository
+                .findFirstByStartDateLessThanEqualAndEndDateGreaterThanEqualOrderByStartDateDescWeekNumberDesc(
+                        currentDate, currentDate)
+                .orElse(null);
+        if (currentStudyWeek == null) {
+            log.warn(">>> Cannot decrease period weekLeft because no study week contains date={}", currentDate);
+            return 0;
+        }
+
+        Set<Long> heldLessonGradeIds = lessonRepository.findHeldLessonGradeIdsByStudyWeekId(currentStudyWeek.getId());
+        if (heldLessonGradeIds.isEmpty()) {
+            log.info(">>> No held lessons found for study week: studyWeekId={}, weekNumber={}, schoolYear={}",
+                    currentStudyWeek.getId(), currentStudyWeek.getWeekNumber(), currentStudyWeek.getSchoolYear());
+            return 0;
+        }
+
+        List<Period> periodsToUpdate = periodRepository
+                .findActivePeriodsForWeek(currentStudyWeek.getSchoolYear(), currentStudyWeek.getWeekNumber()).stream()
+                .filter(period -> heldLessonGradeIds.contains(period.getGrade().getId()))
+                .toList();
+
+        for (Period period : periodsToUpdate) {
+            period.setWeekLeft(period.getWeekLeft() - 1);
+        }
+        periodRepository.saveAll(periodsToUpdate);
+
+        log.info(">>> Decreased weekLeft for active periods: studyWeekId={}, weekNumber={}, schoolYear={}, updatedCount={}",
+                currentStudyWeek.getId(), currentStudyWeek.getWeekNumber(), currentStudyWeek.getSchoolYear(),
+                periodsToUpdate.size());
+        return periodsToUpdate.size();
     }
 
     @Transactional(readOnly = true)

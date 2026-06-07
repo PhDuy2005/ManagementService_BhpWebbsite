@@ -20,6 +20,17 @@ public interface PeriodRepository extends JpaRepository<Period, UUID>, JpaSpecif
     List<Period> findByStudentIdAndSchoolYear(UUID studentId, Integer schoolYear);
     List<Period> findByStudentId(UUID studentId);
 
+    @Query("""
+            select p
+            from Period p
+            where p.schoolYear = :schoolYear
+              and p.weekLeft > 0
+              and p.periodStartWeek <= :weekNumber
+              and :weekNumber < (p.periodStartWeek + p.numberOfWeek)
+            """)
+    List<Period> findActivePeriodsForWeek(@Param("schoolYear") Integer schoolYear,
+            @Param("weekNumber") Integer weekNumber);
+
     @Query("select coalesce(sum(p.debt), 0) from Period p where p.student.id = :studentId")
     BigDecimal sumDebtByStudentId(@Param("studentId") UUID studentId);
 
