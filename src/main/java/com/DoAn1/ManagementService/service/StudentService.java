@@ -46,16 +46,18 @@ public class StudentService {
     private final GradeRepository gradeRepository;
     private final ThamSoRepository thamSoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StudentRegistrationEmailService studentRegistrationEmailService;
 
     public StudentService(StudentRepository studentRepository, UserRepository userRepository,
             RoleRepository roleRepository, GradeRepository gradeRepository, ThamSoRepository thamSoRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, StudentRegistrationEmailService studentRegistrationEmailService) {
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.gradeRepository = gradeRepository;
         this.thamSoRepository = thamSoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.studentRegistrationEmailService = studentRegistrationEmailService;
     }
 
     private ResStudentDTO convertToDTO(Student student) {
@@ -277,7 +279,9 @@ public class StudentService {
         Student savedStudent = studentRepository.save(student);
         log.info(">>> Student registered successfully: userUuid={}, email={}", savedStudent.getId(),
                 savedStudent.getUser().getEmail());
-        return convertToDTO(savedStudent);
+        ResStudentDTO response = convertToDTO(savedStudent);
+        studentRegistrationEmailService.sendRegistrationConfirmation(response);
+        return response;
     }
 
     @Transactional

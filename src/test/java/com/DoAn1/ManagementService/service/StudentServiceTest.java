@@ -47,6 +47,7 @@ class StudentServiceTest {
     private GradeRepository gradeRepository;
     private ThamSoRepository thamSoRepository;
     private PasswordEncoder passwordEncoder;
+    private StudentRegistrationEmailService studentRegistrationEmailService;
     private StudentService studentService;
 
     @BeforeEach
@@ -57,8 +58,9 @@ class StudentServiceTest {
         gradeRepository = mock(GradeRepository.class);
         thamSoRepository = mock(ThamSoRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        studentRegistrationEmailService = mock(StudentRegistrationEmailService.class);
         studentService = new StudentService(studentRepository, userRepository, roleRepository, gradeRepository,
-                thamSoRepository, passwordEncoder);
+                thamSoRepository, passwordEncoder, studentRegistrationEmailService);
     }
 
     @Test
@@ -101,6 +103,7 @@ class StudentServiceTest {
         assertThat(result.getGrades())
                 .extracting(ResGradeDTO::getId, ResGradeDTO::getName)
                 .containsExactly(tuple(10L, "Grade 10"));
+        verify(studentRegistrationEmailService).sendRegistrationConfirmation(result);
     }
 
     @Test

@@ -39,7 +39,7 @@ public class StudentController {
     }
 
     @PostMapping("/student/register")
-    @ApiMessage("Hoc sinh dang ky nhan tu van")
+    @ApiMessage("Đã nhận thông tin tư vấn. Vui lòng kiểm tra email để xác nhận thông tin")
     public ResponseEntity<ResStudentDTO> registerStudent(@Valid @RequestBody ReqStudentRegisterDTO request) {
         log.info(">>> StudentController.registerStudent called: email={}, schoolYear={}", request.getEmail(),
                 request.getSchoolYear());
