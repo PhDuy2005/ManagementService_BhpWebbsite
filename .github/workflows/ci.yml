@@ -49,6 +49,18 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Checkout shared proto
+        uses: actions/checkout@v4
+        with:
+          repository: PhDuy2005/DoAn1_BhpWebsite
+          path: .ci/shared
+          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+
+      - name: Prepare proto files
+        run: |
+          mkdir -p ../proto
+          cp -R .ci/shared/proto/. ../proto/
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -56,8 +68,10 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
+      - name: Prepare Gradle wrapper
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
 
       - name: Run tests
         run: ./gradlew clean test --no-daemon
