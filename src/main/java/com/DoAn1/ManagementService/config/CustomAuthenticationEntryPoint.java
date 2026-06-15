@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
@@ -20,6 +22,8 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint {
+    private static final Logger log = LoggerFactory.getLogger(CustomAuthenticationEntryPoint.class);
+
     private final AuthenticationEntryPoint delegate = new BearerTokenAuthenticationEntryPoint();
     private final ObjectMapper mapper;
 
@@ -27,16 +31,7 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
     public void commence(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException authException) throws IOException, ServletException {
 
-        String authHeader = request.getHeader("Authorization");
-        String jwtToken = null;
-
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            jwtToken = authHeader.substring(7);
-        }
-
-        System.out.println(">>> Authorization Header: " + authHeader);
-        System.out.println(">>> JWT Token: " + jwtToken);
-        System.out.println(">>> Exception Message: " + authException.getMessage());
+        log.warn("Unauthorized request: path={}, message={}", request.getRequestURI(), authException.getMessage());
 
         this.delegate.commence(request, response, authException);
         response.setContentType("application/json;charset=UTF-8");

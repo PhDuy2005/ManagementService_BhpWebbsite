@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Gradle Test
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: "da1"
+          MYSQL_ROOT_PASSWORD: "123456"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      CI: "true"
+      MANAGEMENT_DB_URL: "jdbc:mysql://127.0.0.1:3306/da1?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+      MANAGEMENT_DB_USERNAME: "root"
+      MANAGEMENT_DB_PASSWORD: "123456"
+      MANAGEMENT_JPA_DDL_AUTO: "update"
+      MANAGEMENT_JPA_SHOW_SQL: "false"
+      MANAGEMENT_GRPC_SERVER_ENABLED: "false"
+      MANAGEMENT_INIT_EMPLOYEE_RA_ENABLED: "false"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Checkout shared proto
+        uses: actions/checkout@v4
+        with:
+          repository: PhDuy2005/DoAn1_BhpWebsite
+          path: .ci/shared
+          token: ${{ secrets.CI_REPO_TOKEN || github.token }}
+
+      - name: Prepare proto files
+        run: |
+          mkdir -p ../proto
+          cp -R .ci/shared/proto/. ../proto/
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Prepare Gradle wrapper
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+
+      - name: Run tests
+        run: ./gradlew clean test --no-daemon
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-test-report
+          path: build/reports/tests/test
+          if-no-files-found: ignore

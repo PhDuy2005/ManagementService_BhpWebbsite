@@ -29,8 +29,7 @@ public class StudentResolverGrpcApplicationService {
             return new ResolveStudentsResult(List.of(), List.of());
         }
 
-        List<Student> students = studentRepository.findByStudentIdInAndSchoolYear(
-                buildStudentIdsForQuery(studentIds, normalizedStudentIds), schoolYear);
+        List<Student> students = studentRepository.findByStudentIdInAndSchoolYear(normalizedStudentIds, schoolYear);
         Map<String, Student> studentsByStudentId = new LinkedHashMap<>();
         for (Student student : students) {
             studentsByStudentId.putIfAbsent(normalizeStudentId(student.getStudentId()), student);
@@ -70,21 +69,6 @@ public class StudentResolverGrpcApplicationService {
             }
         }
         return new ArrayList<>(uniqueIds);
-    }
-
-    private List<String> buildStudentIdsForQuery(List<String> studentIds, List<String> normalizedStudentIds) {
-        Set<String> queryIds = new LinkedHashSet<>(normalizedStudentIds);
-        for (String studentId : studentIds) {
-            if (studentId == null) {
-                continue;
-            }
-
-            String trimmed = studentId.trim();
-            if (!trimmed.isEmpty()) {
-                queryIds.add(trimmed);
-            }
-        }
-        return new ArrayList<>(queryIds);
     }
 
     private String normalizeStudentId(String studentId) {

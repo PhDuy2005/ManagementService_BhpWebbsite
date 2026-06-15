@@ -46,16 +46,18 @@ public class StudentService {
     private final GradeRepository gradeRepository;
     private final ThamSoRepository thamSoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StudentRegistrationEmailService studentRegistrationEmailService;
 
     public StudentService(StudentRepository studentRepository, UserRepository userRepository,
             RoleRepository roleRepository, GradeRepository gradeRepository, ThamSoRepository thamSoRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder, StudentRegistrationEmailService studentRegistrationEmailService) {
         this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.gradeRepository = gradeRepository;
         this.thamSoRepository = thamSoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.studentRegistrationEmailService = studentRegistrationEmailService;
     }
 
     private ResStudentDTO convertToDTO(Student student) {
@@ -106,15 +108,6 @@ public class StudentService {
         return new HashSet<>(grades);
     }
 
-    private String buildSidCounterKey(Set<Grade> grades, Integer schoolYear) {
-        String firstGradeName = grades.stream()
-                .map(Grade::getName)
-                .sorted()
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Student phai co it nhat 1 grade"));
-        return firstGradeName + "-" + schoolYear + "-SID";
-    }
-
     private BigInteger parseSidValue(String sidValue) {
         try {
             return new BigInteger(sidValue);
@@ -145,11 +138,18 @@ public class StudentService {
         BigInteger studentSidValue = parseSidValue(studentId);
         String key = buildSidCounterKey(grade, schoolYear);
         log.debug(">>> Evaluating SID counter update: key={}, studentId={}", key, studentId);
-        ThamSo thamSo = thamSoRepository.findById(key)
-                .orElse(ThamSo.builder()
-                        .configKey(key)
-                        .configValue(studentId)
-                        .build());
+        var existingThamSo = thamSoRepository.findById(key);
+        if (existingThamSo.isEmpty()) {
+            ThamSo thamSo = ThamSo.builder()
+                    .configKey(key)
+                    .configValue(studentId)
+                    .build();
+            thamSoRepository.save(thamSo);
+            log.info(">>> SID counter created: key={}, value={}", key, studentId);
+            return;
+        }
+
+        ThamSo thamSo = existingThamSo.get();
 
         if (thamSo.getConfigValue() == null || thamSo.getConfigValue().isBlank()) {
             thamSo.setConfigValue(studentId);
@@ -279,7 +279,9 @@ public class StudentService {
         Student savedStudent = studentRepository.save(student);
         log.info(">>> Student registered successfully: userUuid={}, email={}", savedStudent.getId(),
                 savedStudent.getUser().getEmail());
-        return convertToDTO(savedStudent);
+        ResStudentDTO response = convertToDTO(savedStudent);
+        studentRegistrationEmailService.sendRegistrationConfirmation(response);
+        return response;
     }
 
     @Transactional
