@@ -4,7 +4,9 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -23,6 +25,7 @@ import com.DoAn1.ManagementService.domain.table.LessonType;
 import com.DoAn1.ManagementService.domain.table.TimetableTemplate;
 import com.DoAn1.ManagementService.domain.table.TimetableTemplateItem;
 import com.DoAn1.ManagementService.domain.table.User;
+import com.DoAn1.ManagementService.repository.EmployeeRATemplateItemRepository;
 import com.DoAn1.ManagementService.repository.EmployeeRATemplateRepository;
 import com.DoAn1.ManagementService.repository.LessonTypeRepository;
 import com.DoAn1.ManagementService.repository.UserRepository;
@@ -34,20 +37,23 @@ public class EmployeeRATemplateService {
     private static final String STUDENT_ROLE_NAME = "STUDENT";
 
     private final EmployeeRATemplateRepository employeeRATemplateRepository;
+    private final EmployeeRATemplateItemRepository employeeRATemplateItemRepository;
     private final TimetableTemplateService timetableTemplateService;
     private final LessonTypeRepository lessonTypeRepository;
     private final UserRepository userRepository;
 
     public EmployeeRATemplateService(EmployeeRATemplateRepository employeeRATemplateRepository,
+            EmployeeRATemplateItemRepository employeeRATemplateItemRepository,
             TimetableTemplateService timetableTemplateService, LessonTypeRepository lessonTypeRepository,
             UserRepository userRepository) {
         this.employeeRATemplateRepository = employeeRATemplateRepository;
+        this.employeeRATemplateItemRepository = employeeRATemplateItemRepository;
         this.timetableTemplateService = timetableTemplateService;
         this.lessonTypeRepository = lessonTypeRepository;
         this.userRepository = userRepository;
     }
 
-    private record TemplateSlot(UUID lessonTypeId, DayOfWeek dayOfWeek, LocalTime startTime) {
+    private record TemplateSlot(UUID lessonTypeId, UUID userUuid, DayOfWeek dayOfWeek, LocalTime startTime) {
     }
 
     private LessonType resolveLessonType(UUID lessonTypeId) {
@@ -86,8 +92,17 @@ public class EmployeeRATemplateService {
         }
 
         List<EmployeeRATemplateItem> results = new ArrayList<>();
+        Set<TemplateSlot> seenSlots = new HashSet<>();
         for (ReqEmployeeRATemplateItemDTO item : items) {
             validateItemMatchesTimetableTemplate(timetableTemplate, item);
+            TemplateSlot slot = new TemplateSlot(item.getLessonTypeId(), item.getUserUuid(), item.getDayOfWeek(),
+                    item.getStartTime());
+            if (!seenSlots.add(slot)) {
+                throw new IllegalArgumentException(
+                        "Item bi trung trong cung payload (lessonType + user + dayOfWeek + startTime): lessonTypeId="
+                                + item.getLessonTypeId() + ", userUuid=" + item.getUserUuid() + ", dayOfWeek="
+                                + item.getDayOfWeek() + ", startTime=" + item.getStartTime());
+            }
             results.add(EmployeeRATemplateItem.builder()
                     .employeeRATemplate(employeeRATemplate)
                     .lessonType(resolveLessonType(item.getLessonTypeId()))
@@ -208,8 +223,16 @@ public class EmployeeRATemplateService {
             employeeRATemplate.setTimetableTemplate(nextTimetableTemplate);
         }
         if (request.getItems() != null) {
+            // Xay dung va validate item moi truoc (dedupe + khop timetable template),
+            // de neu payload loi thi khong xoa nham item cu.
+            List<EmployeeRATemplateItem> newItems = buildItems(employeeRATemplate, nextTimetableTemplate,
+                    request.getItems());
+            // Xoa item cu bang orphanRemoval (khong dung query SQL): clear() danh dau item
+            // cu de xoa, flush() ep Hibernate chay DELETE NGAY, truoc khi insert item moi
+            // -> tranh dung unique constraint (UK72k471cj5uqt9kf2gs0xcgty1).
             employeeRATemplate.getItems().clear();
-            employeeRATemplate.getItems().addAll(buildItems(employeeRATemplate, nextTimetableTemplate, request.getItems()));
+            employeeRATemplateItemRepository.flush();
+            employeeRATemplate.getItems().addAll(newItems);
         }
 
         EmployeeRATemplate savedTemplate = employeeRATemplateRepository.save(employeeRATemplate);
