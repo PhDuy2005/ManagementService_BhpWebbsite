@@ -63,4 +63,16 @@ Application source is under `src/main/java/com/DoAn1/ManagementService/`, with R
 ./gradlew clean build
 ```
 
-These commands are configured or derived from the project build/CI setup; they have not been executed as part of this documentation draft.
+The build runs the configured Gradle checks.
+
+## Authentication and authorization
+
+Login returns an access token and sets an HttpOnly refresh cookie; refresh validates the stored token and rotates it, while logout clears the stored token and cookie. Both token lifetimes default to 864000 seconds and are configurable. The cookie builder does not explicitly set Secure or SameSite. Review cookie policy and TLS before deployment.
+
+The security filter chain currently permits all requests at the HTTP authorization layer; method security is enabled, but this does not imply every endpoint is protected. Review and test each endpoint's authorization before handling real data or exposing the service. Management owns the user/student and learning data; Exam owns examination data. The resolver accepts a school year and student IDs and returns resolved and unresolved results using the shared proto.
+
+## Upload and development security
+
+Management defaults to 50 MB per file and 50 MB per multipart request. The gateway defaults to 100 MB per file and 110 MB per request, so the downstream request limit still applies and multipart overhead reduces the practical file size. Exam uses the same 50 MB defaults for PDF/OMR uploads. Validate actual uploads end to end before adjusting limits.
+
+The Compose configuration and sample environment are development-only. Generate a fresh shared Base64 JWT secret with `openssl rand -base64 64`, set it consistently for Management and Exam, and keep it and database/SMTP credentials out of Git. Use a least-privilege database account, restrict published ports and actuator exposure, and review logs and data before deployment. The default Management actuator exposure includes `env`, `beans` and `mappings`, and application logging defaults to DEBUG; narrow these settings for the target environment. Review dumps and initializer data for personal information before sharing. Do not use real student data as demo data.

@@ -63,4 +63,16 @@ Mã nguồn ứng dụng ở `src/main/java/com/DoAn1/ManagementService/`, bao g
 ./gradlew clean build
 ```
 
-Các lệnh dựa trên cấu hình build/CI của dự án; chưa được thực thi trong lượt soạn tài liệu này.
+Lệnh build chạy các bước kiểm tra đã cấu hình trong Gradle.
+
+## Xác thực và phân quyền
+
+Login trả access token và đặt refresh cookie HttpOnly; refresh kiểm tra token đã lưu và thay token mới, còn logout xóa token đã lưu và cookie. Thời hạn mặc định của cả hai token là 864000 giây và có thể cấu hình. Cookie builder không đặt tường minh Secure hoặc SameSite; cần rà soát chính sách cookie và TLS trước khi triển khai.
+
+Security filter chain hiện cho phép mọi request ở tầng phân quyền HTTP; method security được bật nhưng điều này không chứng minh mọi endpoint được bảo vệ. Rà soát và kiểm thử phân quyền từng endpoint trước khi xử lý dữ liệu thật hoặc công khai dịch vụ. Management quản lý dữ liệu người dùng, học sinh và học tập; Exam quản lý dữ liệu thi. Resolver nhận năm học cùng danh sách mã học sinh và trả kết quả phân giải hoặc không phân giải theo proto dùng chung.
+
+## Upload và bảo mật phát triển
+
+Management mặc định giới hạn 50 MB mỗi file và 50 MB mỗi request multipart. Gateway mặc định 100 MB mỗi file và 110 MB mỗi request, nên giới hạn request phía sau vẫn có hiệu lực; overhead multipart làm kích thước file thực tế nhỏ hơn. Exam cũng dùng mặc định 50 MB cho upload PDF/OMR. Kiểm thử upload toàn luồng trước khi điều chỉnh giới hạn.
+
+Compose và môi trường mẫu chỉ phục vụ phát triển. Tạo JWT secret Base64 mới bằng `openssl rand -base64 64`, cấu hình thống nhất cho Management và Exam, không lưu secret hay thông tin DB/SMTP vào Git. Dùng tài khoản database có quyền tối thiểu, giới hạn port và actuator, rà soát log và dữ liệu trước khi triển khai. Actuator Management mặc định công bố cả `env`, `beans`, `mappings`, và log ứng dụng mặc định DEBUG; cần thu hẹp theo môi trường. Rà soát dữ liệu định danh trong dump và initializer trước khi chia sẻ. Không dùng dữ liệu học sinh thật làm demo.
